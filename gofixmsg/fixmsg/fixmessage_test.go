@@ -250,3 +250,33 @@ func TestFixMessage_SetOrDelete(t *testing.T) {
 	m.SetOrDelete(35, "0")
 	assert.True(t, m.Contains(35))
 }
+
+func TestLoadFixClearsStaleTagsAndCopiesRaw(t *testing.T) {
+	m := fixmsg.NewFixMessage()
+	m.Set(55, "STALE")
+	raw := []byte("8=FIX.4.4\x0135=0\x01")
+	require.NoError(t, m.LoadFix(raw))
+
+	_, hasStale := m.Get(55)
+	require.False(t, hasStale, "stale tag should be cleared by LoadFix")
+
+	raw[0] = 'X'
+	require.Equal(t, byte('8'), m.RawMessage[0], "RawMessage should not alias caller slice")
+}
+
+func TestToWireRepeatingGroupEmitsFirstTagFirst(t *testing.T) {
+	m := fixmsg.NewFixMessageFromMap(map[int]string{
+		fixmsg.TagBeginString: "FIX.4.4",
+		fixmsg.TagMsgType:     "W",
+	})
+	rg := fixmsg.NewRepeatingGroup(268)
+	rg.FirstTag = 269
+	entry := rg.Add()
+	entry.Set(55, "AAPL") // lower tag number than FirstTag 269
+	entry.Set(269, "0")
+	m.SetGroup(268, rg)
+
+	wire, err := m.ToWire()
+	require.NoError(t, err)
+	require.Contains(t, string(wire), "268=1\x01269=0\x0155=AAPL\x01")
+}

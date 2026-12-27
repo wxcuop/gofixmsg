@@ -117,12 +117,15 @@ func (c *Codec) Parse(buf []byte) (*fixmsg.FixMessage, error) {
 }
 
 func parseGroup(pairs [][2]string, offset int, rg *fixmsg.RepeatingGroup, grpSpec *spec.GroupSpec, count int) (int, int, error) {
+	if count < 0 {
+		return offset, 0, fmt.Errorf("codec: negative group %d count: %d", rg.NumberTag, count)
+	}
 	if count == 0 {
 		return offset, 0, nil
 	}
 	firstTag := grpSpec.FirstTag
 	var current fixmsg.FixFragment
-	for offset < len(pairs) && rg.Len() < count {
+	for offset < len(pairs) {
 		tag, err := strconv.Atoi(pairs[offset][0])
 		if err != nil {
 			break
@@ -131,6 +134,10 @@ func parseGroup(pairs [][2]string, offset int, rg *fixmsg.RepeatingGroup, grpSpe
 		if tag == firstTag {
 			if current != nil {
 				rg.Members = append(rg.Members, current)
+				current = nil
+			}
+			if rg.Len() >= count {
+				break
 			}
 			current = make(fixmsg.FixFragment)
 			current.Set(tag, value)
@@ -196,7 +203,17 @@ func writeVal(buf *strings.Builder, tag int, val any, sep byte) error {
 		buf.WriteString(strconv.Itoa(v.Len()))
 		buf.WriteByte(sep)
 		for _, member := range v.Members {
+			if v.FirstTag != 0 {
+				if fv, ok := member[v.FirstTag]; ok {
+					if err := writeVal(buf, v.FirstTag, fv, sep); err != nil {
+						return err
+					}
+				}
+			}
 			for _, mt := range sortedTagsOf(member) {
+				if mt == v.FirstTag {
+					continue
+				}
 				if err := writeVal(buf, mt, member[mt], sep); err != nil {
 					return err
 				}
@@ -233,8 +250,9 @@ func sortedTagsOf(f fixmsg.FixFragment) []int {
 	return tags
 }
 
+var trailerOrder = map[int]int{93: 1<<30 - 3, 89: 1<<30 - 2, 10: 1<<30 - 1}
+
 func tagKey(t int) int {
-	trailerOrder := map[int]int{93: 1<<30 - 3, 89: 1<<30 - 2, 10: 1<<30 - 1}
 	if k, ok := trailerOrder[t]; ok {
 		return k
 	}

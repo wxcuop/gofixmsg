@@ -20,28 +20,41 @@ func handleResendRequest(ctx *HandlerContext, m *fixmsg.FixMessage) error {
 	if b == "" {
 		return fmt.Errorf("ResendRequest missing BeginSeqNo")
 	}
-	bi, _ := strconv.Atoi(b)
+	bi, err := strconv.Atoi(b)
+	if err != nil || bi <= 0 {
+		return fmt.Errorf("ResendRequest invalid BeginSeqNo %q", b)
+	}
 	ei := 0
 	if e != "" {
-		ei, _ = strconv.Atoi(e)
+		ei, err = strconv.Atoi(e)
+		if err != nil || ei < 0 {
+			return fmt.Errorf("ResendRequest invalid EndSeqNo %q", e)
+		}
 	}
 	if ei == 0 && ctx.Engine != nil && ctx.Engine.GetSeqMgr() != nil {
 		ei = ctx.Engine.GetSeqMgr().Outgoing()
+	}
+	if ei > 0 && bi > ei {
+		return fmt.Errorf("ResendRequest BeginSeqNo (%d) > EndSeqNo (%d)", bi, ei)
 	}
 	if ctx == nil || ctx.Store == nil || ctx.Engine == nil {
 		return nil
 	}
 
+	beginStr, _ := m.Get(8)
+	if beginStr == "" {
+		beginStr = "FIX.4.4"
+	}
 	sender, _ := m.Get(56)
 	target, _ := m.Get(49)
 	for seq := bi; seq <= ei; seq++ {
-		msg, err := ctx.Store.GetMessage("FIX.4.4", sender, target, seq)
+		msg, err := ctx.Store.GetMessage(beginStr, sender, target, seq)
 		if err == nil && msg != nil {
 			parsedMsg := fixmsg.NewFixMessage()
 			if parseErr := parsedMsg.LoadFix(msg.Body); parseErr == nil {
 				msgType, _ := parsedMsg.Get(35)
 				if msgType == "A" || msgType == "5" || msgType == "2" || msgType == "0" || msgType == "1" || msgType == "4" {
-					sendGapFill(ctx, target, sender, seq, true)
+					sendGapFill(ctx, beginStr, sender, target, seq, true)
 					continue
 				}
 				parsedMsg.Set(43, "Y")
@@ -58,19 +71,21 @@ func handleResendRequest(ctx *HandlerContext, m *fixmsg.FixMessage) error {
 				}
 			} else {
 				ctx.Engine.GetLogger().Error("failed to parse message during resend", "error", parseErr, "seqNum", seq)
-				sendGapFill(ctx, target, sender, seq, false)
+				sendGapFill(ctx, beginStr, sender, target, seq, false)
 			}
 		} else {
-			sendGapFill(ctx, target, sender, seq, true)
+			sendGapFill(ctx, beginStr, sender, target, seq, true)
 		}
 	}
 	return nil
 }
 
-func sendGapFill(ctx *HandlerContext, sender, target string, seq int, callToAdmin bool) {
+func sendGapFill(ctx *HandlerContext, beginStr, sender, target string, seq int, callToAdmin bool) {
 	sr := NewSequenceResetMessage(sender, target, seq+1, true)
+	sr.Set(8, beginStr)
 	sr.Set(34, strconv.Itoa(seq))
 	sr.Set(43, "Y")
+	sr.Set(52, time.Now().UTC().Format("20060102-15:04:05.000"))
 	if callToAdmin && ctx.Engine.GetApp() != nil {
 		if err := ctx.Engine.GetApp().ToAdmin(sr, ctx.Engine.GetSessionID()); err != nil {
 			ctx.Engine.GetApp().OnReject(sr, fmt.Sprintf("ToAdmin rejected: %v", err), ctx.Engine.GetSessionID())
@@ -94,12 +109,21 @@ func handleSequenceReset(ctx *HandlerContext, m *fixmsg.FixMessage) error {
 			return err
 		}
 	}
-	if v, _ := m.Get(36); v != "" {
-		n, _ := strconv.Atoi(v)
-		if ctx.Engine != nil && ctx.Engine.GetSeqMgr() != nil {
-			if err := ctx.Engine.GetSeqMgr().SetOutgoing(n - 1); err != nil {
-				ctx.Engine.GetLogger().Error("failed to set outgoing seq num from sequence reset", "error", err)
-			}
+	v, _ := m.Get(36)
+	if v == "" {
+		return fmt.Errorf("SequenceReset missing NewSeqNo (36)")
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n <= 0 {
+		return fmt.Errorf("SequenceReset invalid NewSeqNo %q", v)
+	}
+	if ctx.Engine != nil && ctx.Engine.GetSeqMgr() != nil {
+		if n <= ctx.Engine.GetSeqMgr().Incoming() {
+			return fmt.Errorf("SequenceReset NewSeqNo (%d) <= current incoming (%d)", n, ctx.Engine.GetSeqMgr().Incoming())
+		}
+		if err := ctx.Engine.GetSeqMgr().SetIncoming(n - 1); err != nil {
+			ctx.Engine.GetLogger().Error("failed to set incoming seq num from sequence reset", "error", err)
+			return err
 		}
 	}
 	return nil

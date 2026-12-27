@@ -175,3 +175,62 @@ func TestCodec_Parse_Empty(t *testing.T) {
 	assert.NotNil(t, m)
 	assert.Empty(t, m.AllTags())
 }
+
+func TestCodec_FirstTagHigherThanMemberTagRoundTrip(t *testing.T) {
+	xmlSpec := []byte(`
+<fix major="4" minor="4" type="FIX">
+  <messages>
+    <message name="MarketDataSnapshot" msgtype="W">
+      <group name="NoMDEntries">
+        <field name="MDEntryType"/>
+        <field name="Symbol"/>
+      </group>
+    </message>
+  </messages>
+  <components></components>
+  <fields>
+    <field number="55" name="Symbol" type="STRING"/>
+    <field number="268" name="NoMDEntries" type="NUMINGROUP"/>
+    <field number="269" name="MDEntryType" type="CHAR"/>
+  </fields>
+</fix>`)
+	s, err := spec.LoadBytes(xmlSpec)
+	require.NoError(t, err)
+	c := codec.New(s)
+
+	m := fixmsg.NewFixMessageFromMap(map[int]string{
+		8:  "FIX.4.4",
+		35: "W",
+	})
+	rg := fixmsg.NewRepeatingGroup(268)
+	rg.FirstTag = 269
+	e1 := rg.Add()
+	e1.Set(55, "AAPL")
+	e1.Set(269, "0")
+	m.SetGroup(268, rg)
+	m.SetLenAndChecksum()
+
+	wire, err := c.Serialise(m)
+	require.NoError(t, err)
+	require.Contains(t, string(wire), "268=1\x01269=0\x0155=AAPL\x01")
+
+	parsed, err := c.Parse(wire)
+	require.NoError(t, err)
+	gotRG, ok := parsed.GetGroup(268)
+	require.True(t, ok)
+	require.Equal(t, 1, gotRG.Len())
+	sym, _ := gotRG.At(0).Get(55)
+	require.Equal(t, "AAPL", sym)
+}
+
+func TestCodec_ParseGroupDoesNotConsumeExtraMember(t *testing.T) {
+	s := loadSpec(t)
+	c := codec.New(s)
+	// Count=1, but two 79= entries appear; second 79= must not be added to rg.
+	wire := "8=FIX.4.4\x0135=D\x0178=1\x0179=Acc1\x0180=100\x0179=Stray\x0110=000\x01"
+	m, err := c.Parse([]byte(wire))
+	require.NoError(t, err)
+	rg, ok := m.GetGroup(78)
+	require.True(t, ok)
+	require.Equal(t, 1, rg.Len())
+}

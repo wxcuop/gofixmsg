@@ -81,10 +81,11 @@ func (m *FixMessage) LoadFix(buf []byte) error {
 	if err != nil {
 		return fmt.Errorf("fixmsg: LoadFix: %w", err)
 	}
+	clear(m.FixFragment)
 	for k, v := range parsed.FixFragment {
 		m.FixFragment[k] = v
 	}
-	m.RawMessage = buf
+	m.RawMessage = append([]byte(nil), buf...)
 	return nil
 }
 
@@ -194,7 +195,17 @@ func writeField(buf *strings.Builder, tag int, val any) error {
 		buf.WriteString(strconv.Itoa(v.Len()))
 		buf.WriteByte('\x01')
 		for _, member := range v.Members {
+			if v.FirstTag != 0 {
+				if fv, ok := member[v.FirstTag]; ok {
+					if err := writeField(buf, v.FirstTag, fv); err != nil {
+						return err
+					}
+				}
+			}
 			for _, mt := range sortedTags(member) {
+				if mt == v.FirstTag {
+					continue
+				}
 				if err := writeField(buf, mt, member[mt]); err != nil {
 					return err
 				}

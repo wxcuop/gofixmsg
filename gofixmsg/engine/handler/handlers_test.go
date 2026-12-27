@@ -191,6 +191,12 @@ func TestResendRequestHandler_Hardening(t *testing.T) {
 	assert.Equal(t, "1", seqnum1, "Should retain original seqnum 1")
 	pd1, _ := msg1.Get(43)
 	assert.Equal(t, "Y", pd1, "Should have PossDupFlag=Y")
+	s1, _ := msg1.Get(49)
+	t1, _ := msg1.Get(56)
+	st1, _ := msg1.Get(52)
+	assert.Equal(t, "TARGET", s1, "GapFill SenderCompID should be us")
+	assert.Equal(t, "SENDER", t1, "GapFill TargetCompID should be peer")
+	assert.NotEmpty(t, st1, "GapFill should include SendingTime")
 
 	// Verify msg 2: Should be replayed NewOrderSingle (D)
 	msg2 := fixmsg.NewFixMessage()
@@ -317,4 +323,31 @@ func TestLogonHandler_ResetSeqNumFlagNo(t *testing.T) {
 
 	assert.Equal(t, 100, fe.SeqMgr.Outgoing(), "Outgoing sequence should NOT be reset")
 	assert.Equal(t, 100, fe.SeqMgr.Incoming(), "Incoming sequence should NOT be reset")
+}
+
+func TestSequenceResetHandler_UpdatesIncomingAndRejectsRegression(t *testing.T) {
+	mockStore := NewMockStore()
+	sm := state.NewStateMachine()
+	fe := &testEngine{SeqMgr: &testSeqMgr{}, sessionID: "session1"}
+	_ = fe.SeqMgr.SetOutgoing(3)
+	_ = fe.SeqMgr.SetIncoming(5)
+
+	ctx := &HandlerContext{SM: sm, Store: mockStore, Engine: fe}
+	proc := NewProcessor()
+	RegisterDefaultHandlers(proc, ctx)
+
+	sr := fixmsg.NewFixMessageFromMap(map[int]string{
+		8: "FIX.4.4", 35: "4", 49: "SENDER", 56: "TARGET", 34: "6", 36: "10",
+	})
+	sr.SetLenAndChecksum()
+	assert.NoError(t, proc.Process(sr))
+	assert.Equal(t, 9, fe.SeqMgr.Incoming(), "Incoming should advance to NewSeqNo-1")
+	assert.Equal(t, 3, fe.SeqMgr.Outgoing(), "Outgoing must not be modified by SequenceReset")
+
+	// Regression: NewSeqNo <= current incoming (9) must fail
+	bad := fixmsg.NewFixMessageFromMap(map[int]string{
+		8: "FIX.4.4", 35: "4", 49: "SENDER", 56: "TARGET", 34: "7", 36: "5",
+	})
+	bad.SetLenAndChecksum()
+	assert.Error(t, proc.Process(bad))
 }

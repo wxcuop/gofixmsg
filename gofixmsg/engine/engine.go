@@ -319,9 +319,11 @@ func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error {
 	if !m.Contains(fixmsg.TagMsgSeqNum) {
 		seq := 1
 		if e.SeqMgr != nil {
-			if n, err := e.SeqMgr.IncrementOutgoing(); err == nil {
-				seq = n
+			n, err := e.SeqMgr.IncrementOutgoing()
+			if err != nil {
+				return fmt.Errorf("engine: increment outgoing seq: %w", err)
 			}
+			seq = n
 		}
 		m.Set(fixmsg.TagMsgSeqNum, strconv.Itoa(seq))
 	}
@@ -347,6 +349,24 @@ func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error {
 	b, err := m.ToWire()
 	if err != nil {
 		return err
+	}
+	if e.Store != nil {
+		beginStr, _ := m.Get(fixmsg.TagBeginString)
+		sender, _ := m.Get(fixmsg.TagSenderCompID)
+		target, _ := m.Get(fixmsg.TagTargetCompID)
+		seqStr, _ := m.Get(fixmsg.TagMsgSeqNum)
+		seqNum, _ := strconv.Atoi(seqStr)
+		if saveErr := e.Store.SaveMessage(&store.Message{
+			BeginString:  beginStr,
+			SenderCompID: sender,
+			TargetCompID: target,
+			MsgSeqNum:    seqNum,
+			MsgType:      msgType,
+			Body:         append([]byte(nil), b...),
+			Created:      time.Now().UTC(),
+		}); saveErr != nil {
+			e.GetLogger().Warn("failed to persist outbound message", "error", saveErr, "seqNum", seqNum)
+		}
 	}
 	// prefer SessionSend when session is present
 	// use lock to prevent race with DetachSession

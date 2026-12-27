@@ -4,7 +4,7 @@ title: GoFixMsg OKF Knowledge Bundle Log
 description: Newest-first changelog tracking how and when the GoFixMsg OKF knowledge bundle evolves. Capped at ~30 KB; older entries rotate to docs/okf-archive/.
 resource: okf/log
 tags: [gofixmsg, changelog, log, okf]
-timestamp: 2026-12-27T05:01:24Z
+timestamp: 2026-12-27T05:04:04Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -13,6 +13,12 @@ status: active
 # GoFixMsg OKF Bundle Log
 
 This file tracks sequential updates to the [GoFixMsg OKF Knowledge Graph](./index.md).
+
+## 2026-12-27 — Updated `session-and-engine.md`
+- Sprint 2: fix SequenceReset incoming seq, ResendRequest GapFill CompIDs/SendingTime, and SendMessage store persistence
+
+## 2026-12-27 — Updated `wire-codec-and-spec.md`
+- Sprint 2: emit RepeatingGroup FirstTag first, clear stale tags in LoadFix, fix parseGroup count+1
 
 ## 2026-12-27 — Updated `build-and-verification.md`
 - Sprint 1: switched OKF commands to python3 tools/okf/okf.py and reached 0-warning stylecheck --strict

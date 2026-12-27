@@ -4,7 +4,7 @@ title: Wire Codec & QuickFIX Spec
 description: FIX message representation, repeating groups, SOH wire codec, and QuickFIX XML data dictionary loading.
 resource: fixmsg/wire-codec
 tags: [fixmsg, codec, spec, repeating-group, wire]
-timestamp: 2026-12-27T04:45:00Z
+timestamp: 2026-12-27T05:04:04Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -17,7 +17,8 @@ status: active
 - `FixFragment` (`map[int]any`): stores scalar values as `string` and repeating groups as `*RepeatingGroup`.
 - `FixMessage`: embeds `FixFragment`, holds an optional `Codec` interface (`Serialise`, `Parse`), `Time`, `Direction`, and `RawMessage`.
 - `ToWire()` calls `SetLenAndChecksum()` (computing tag `9` `BodyLength` and tag `10` `CheckSum` over all fields excluding `8`, `9`, `10`), then delegates to `m.Codec.Serialise(m)` or `defaultSerialise(m)`.
-- Canonical tag ordering (`tags.go`): `HeaderTags` first, body tags sorted numerically, `TrailerTags` (`93`, `89`, `10`) last.
+- `LoadFix(buf)` clears stale tags before loading `parsed.FixFragment` and copies `buf` into `RawMessage`.
+- Canonical tag ordering (`tags.go`): `HeaderTags` first, body tags sorted numerically, `TrailerTags` (`93`, `89`, `10`) last. Repeating group members emit `RepeatingGroup.FirstTag` first before sorting remaining member tags.
 
 ## Wire Codec (`fixmsg/codec`)
 
