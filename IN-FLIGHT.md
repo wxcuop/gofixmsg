@@ -6,7 +6,9 @@ Claims are per-sprint files in [`in-flight/`](in-flight/README.md); this index i
 
 ## Active claims
 
-_None._
+| Sprint | Title | Owner | Status | Base | Expires | Order |
+| ---: | :--- | :--- | :--- | :--- | :--- | :--- |
+| 7 | [Reduce package coupling and improve cohesion in engine, handler, and scheduler](in-flight/7.md) | Develop | implementing | `25e16a5` | 2027-01-03T00:14:00-05:00 |  |
 
 ## Parked claims
 
