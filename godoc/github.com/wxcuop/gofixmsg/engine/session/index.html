@@ -29,7 +29,7 @@
       <ul>
           <li><a href="#NewSession">func NewSession(conn net.Conn, p ProcessorIface) *Session</a></li>
           <li><a href="#Session.Context">func (s *Session) Context() context.Context</a></li>
-          <li><a href="#Session.Send">func (s *Session) Send(b []byte) (err error)</a></li>
+          <li><a href="#Session.Send">func (s *Session) Send(b []byte) error</a></li>
           <li><a href="#Session.SetCodec">func (s *Session) SetCodec(c fixmsg.Codec)</a></li>
           <li><a href="#Session.SetOnClose">func (s *Session) SetOnClose(fn func())</a></li>
           <li><a href="#Session.SetOnMessage">func (s *Session) SetOnMessage(fn func(*fixmsg.FixMessage))</a></li>
@@ -76,7 +76,7 @@
 Context returns the session&apos;s context for use in monitoring and cancellation.
 <h5 id="Session.Send">func (*Session) Send</h5>
   
-  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#Session"><span class="nx">Session</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Send</span><span class="p">(</span><span class="nx">b</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#Session"><span class="nx">Session</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Send</span><span class="p">(</span><span class="nx">b</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
   <p>Send enqueues a raw FIX frame (already with checksum) to the send queue.
 <h5 id="Session.SetCodec">func (*Session) SetCodec</h5>
   
