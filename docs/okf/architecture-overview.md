@@ -4,7 +4,7 @@ title: Architecture Overview & Package Map
 description: Repository layout, Go module boundary, and package responsibilities in GoFixMsg.
 resource: architecture/overview
 tags: [architecture, packages, layout, gofixmsg]
-timestamp: 2026-12-27T05:14:51Z
+timestamp: 2026-12-27T05:25:01Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -14,9 +14,9 @@ status: active
 
 ## Repository Layout
 
-- `gofixmsg/` — Active Go module (`github.com/wxcuop/gofixmsg`, `gofixmsg/go.mod`, Go 1.24+).
+- Root Go module (`github.com/wxcuop/gofixmsg`, `go.mod` at repository root, Go 1.24+).
 - `docs/` — Root documentation (`coding-style.md`, `migration.md`, `API_PARITY.md`), OKF v0.2 knowledge graph (`docs/okf/`), and historical rewrite archive (`docs/archive/`).
-- `zz_archive/` — Archived Python `pyfixmsg` / `pyfixmsg_plus` codebase.
+- `tools/` — Python OKF CLI (`tools/okf/`) and claim/lease coordination (`tools/verify/`).
 
 ## Go Package Map (`gofixmsg/`)
 

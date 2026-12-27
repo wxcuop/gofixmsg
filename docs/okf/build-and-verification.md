@@ -4,7 +4,7 @@ title: Build, Test & Verification
 description: Go build, vet, race-test, formatting, and OKF knowledge graph validation commands for GoFixMsg.
 resource: workflow/build-verification
 tags: [build, test, vet, gofmt, okf, verification]
-timestamp: 2026-12-27T05:05:58Z
+timestamp: 2026-12-27T05:25:01Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -12,17 +12,16 @@ status: active
 
 # Build, Test & Verification
 
-## Go Module Commands (`gofixmsg/`)
+## Go Module Commands
 
-The Go module lives in `gofixmsg/` (`gofixmsg/go.mod`):
+The Go module lives at the repository root (`go.mod`):
 
 ```bash
-cd gofixmsg
 go build ./...
 go vet ./...
 go test -race -count=1 ./...
 gofmt -l .
-go run ./cmd/stylecheck
+go run ./cmd/stylecheck --strict
 ```
 
 ## OKF Knowledge Graph CLI (`tools/okf/okf.py`)

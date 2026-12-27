@@ -1,10 +1,10 @@
 # GoFixMsg Agent Instructions & Workspace Rules
 
-GoFixMsg is a FIX (Financial Information eXchange) protocol engine and wire-format library written in Go (`gofixmsg/`).
+GoFixMsg is a FIX (Financial Information eXchange) protocol engine and wire-format library written in Go (`go.mod` at repository root).
 
 ## 1. Knowledge Graph First (`docs/okf/`)
 
-Before scanning historical files in `docs/archive/` or archived Python code in `zz_archive/`, **always consult the Open Knowledge Format (OKF v0.2) bundle** at [`docs/okf/index.md`](docs/okf/index.md):
+Before scanning historical files in `docs/archive/`, **always consult the Open Knowledge Format (OKF v0.2) bundle** at [`docs/okf/index.md`](docs/okf/index.md):
 
 - **Root Navigator**: [`docs/okf/index.md`](docs/okf/index.md)
 - **Evolution Log (newest first, ~30 KB cap)**: [`docs/okf/log.md`](docs/okf/log.md); older entries in [`docs/okf-archive/`](docs/okf-archive/)
@@ -18,15 +18,14 @@ Before scanning historical files in `docs/archive/` or archived Python code in `
 
 - **Code Style**: Follow [`docs/coding-style.md`](docs/coding-style.md) for Go formatting, naming, error handling, concurrency, and FIX protocol conventions.
 
-The Go module lives in `gofixmsg/` (`gofixmsg/go.mod`). Run:
+The Go module lives at the repository root (`go.mod`). Run:
 
 ```bash
-cd gofixmsg
 go build ./...
 go vet ./...
 go test -race -count=1 ./...
 gofmt -l .
-go run ./cmd/stylecheck
+go run ./cmd/stylecheck --strict
 ```
 
 Validate the OKF bundle from the repository root:

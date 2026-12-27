@@ -5,7 +5,10 @@ on:
     branches:
       - main
     paths:
-      - 'gofixmsg/**'
+      - '**/*.go'
+      - 'go.mod'
+      - 'go.sum'
+      - '.golangci.yml'
       - 'docs/**'
       - 'tools/**'
       - 'in-flight/**'
@@ -15,7 +18,10 @@ on:
     branches:
       - main
     paths:
-      - 'gofixmsg/**'
+      - '**/*.go'
+      - 'go.mod'
+      - 'go.sum'
+      - '.golangci.yml'
       - 'docs/**'
       - 'tools/**'
       - 'in-flight/**'
@@ -37,14 +43,12 @@ jobs:
         with:
           go-version: '1.25'
           cache: true
-          cache-dependency-path: gofixmsg/go.sum
+          cache-dependency-path: go.sum
 
       - name: Run go vet
-        working-directory: ./gofixmsg
         run: go vet ./...
 
       - name: Run stylecheck
-        working-directory: ./gofixmsg
         run: go run ./cmd/stylecheck --strict
 
       - name: Validate OKF knowledge bundle
@@ -67,7 +71,6 @@ jobs:
         uses: golangci/golangci-lint-action@v6
         with:
           version: v1.64
-          working-directory: gofixmsg
           only-new-issues: true
 
   test:
@@ -87,22 +90,18 @@ jobs:
         with:
           go-version: ${{ matrix.go-version }}
           cache: true
-          cache-dependency-path: gofixmsg/go.sum
+          cache-dependency-path: go.sum
 
       - name: Download dependencies
-        working-directory: ./gofixmsg
         run: go mod download
 
       - name: Build
-        working-directory: ./gofixmsg
         run: go build ./...
 
       - name: Run tests with race detection
-        working-directory: ./gofixmsg
         run: go test ./... -v -race -timeout 10m
 
       - name: Run tests with coverage
-        working-directory: ./gofixmsg
         if: matrix.os == 'ubuntu-latest' && matrix.go-version == '1.25'
         run: go test ./... -v -race -coverprofile=coverage.out -covermode=atomic
 
@@ -110,7 +109,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.go-version == '1.25'
         uses: codecov/codecov-action@v4
         with:
-          files: ./gofixmsg/coverage.out
+          files: ./coverage.out
           flags: unittests
           name: codecov-umbrella
           fail_ci_if_error: false

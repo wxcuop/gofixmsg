@@ -5,7 +5,8 @@ on:
     branches:
       - main
     paths:
-      - 'gofixmsg/**'
+      - '**/*.go'
+      - 'go.mod'
       - '.github/workflows/publish-godoc.yml'
   workflow_dispatch:
 
@@ -32,8 +33,7 @@ jobs:
       - name: Generate docs with doc2go
         run: |
           mkdir -p out
-          cd gofixmsg
-          doc2go -out ../out ./...
+          doc2go -out ./out ./...
 
       - name: Upload docs artifact
         uses: actions/upload-artifact@v4

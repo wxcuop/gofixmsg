@@ -4,7 +4,7 @@ title: GoFixMsg OKF Knowledge Bundle Log
 description: Newest-first changelog tracking how and when the GoFixMsg OKF knowledge bundle evolves. Capped at ~30 KB; older entries rotate to docs/okf-archive/.
 resource: okf/log
 tags: [gofixmsg, changelog, log, okf]
-timestamp: 2026-12-27T05:24:29Z
+timestamp: 2026-12-27T05:25:01Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -13,6 +13,12 @@ status: active
 # GoFixMsg OKF Bundle Log
 
 This file tracks sequential updates to the [GoFixMsg OKF Knowledge Graph](./index.md).
+
+## 2026-12-27 — Updated `build-and-verification.md`
+- Sprint 9: updated build/test/CI commands for root Go module layout
+
+## 2026-12-27 — Updated `architecture-overview.md`
+- Sprint 9: moved Go module to repo root and removed zz_archive
 
 ## 2026-12-27 — Updated `session-and-engine.md`
 - Sprint 8: added inbound MsgSeqNum gap recovery, AcceptorMode Logon reply, and end-to-end FixSpec wiring
