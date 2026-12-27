@@ -25,6 +25,7 @@
   <li><a href="#NewHeartbeatMessage">func NewHeartbeatMessage(sender, target string) *fixmsg.FixMessage</a></li>
   <li><a href="#NewLogonMessage">func NewLogonMessage(sender, target string) *fixmsg.FixMessage</a></li>
   <li><a href="#NewLogoutMessage">func NewLogoutMessage(sender, target string) *fixmsg.FixMessage</a></li>
+  <li><a href="#NewResendRequestMessage">func NewResendRequestMessage(sender, target string, beginSeq, endSeq int) *fixmsg.FixMessage</a></li>
   <li><a href="#NewSequenceResetMessage">func NewSequenceResetMessage(sender, target string, newSeq int, gapFill bool) *fixmsg.FixMessage</a></li>
   <li><a href="#RegisterDefaultHandlers">func RegisterDefaultHandlers(p *Processor, ctx *HandlerContext)</a></li>
   <li>
@@ -80,6 +81,10 @@
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewLogoutMessage</span><span class="p">(</span><span class="nx">sender</span><span class="p">,</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#FixMessage"><span class="nx">FixMessage</span></a></pre>
   <p>NewLogoutMessage creates a minimal FIX Logout message (MsgType=5).
+<h4 id="NewResendRequestMessage">func NewResendRequestMessage</h4>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewResendRequestMessage</span><span class="p">(</span><span class="nx">sender</span><span class="p">,</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">beginSeq</span><span class="p">,</span><span class="w"> </span><span class="nx">endSeq</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#FixMessage"><span class="nx">FixMessage</span></a></pre>
+  <p>NewResendRequestMessage creates a ResendRequest message (MsgType=2).
 <h4 id="NewSequenceResetMessage">func NewSequenceResetMessage</h4>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewSequenceResetMessage</span><span class="p">(</span><span class="nx">sender</span><span class="p">,</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">newSeq</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><span class="nx">gapFill</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#FixMessage"><span class="nx">FixMessage</span></a></pre>
@@ -131,9 +136,10 @@ This avoids circular dependencies between engine and handler packages.
 <h4 id="HandlerContext">type HandlerContext</h4>
     
     <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">HandlerContext</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
-</span><span class="w">	</span><span id="HandlerContext.SM"><span class="nx">SM</span></span><span class="w">     </span><span class="o">*</span><a href="../../state"><span class="nx">state</span></a><span class="p">.</span><a href="../../state#StateMachine"><span class="nx">StateMachine</span></a><span class="w">
-</span><span class="w">	</span><span id="HandlerContext.Store"><span class="nx">Store</span></span><span class="w">  </span><a href="../../store"><span class="nx">store</span></a><span class="p">.</span><a href="../../store#Store"><span class="nx">Store</span></a><span class="w">
-</span><span class="w">	</span><span id="HandlerContext.Engine"><span class="nx">Engine</span></span><span class="w"> </span><a href="#EngineI"><span class="nx">EngineI</span></a><span class="w">
+</span><span class="w">	</span><span id="HandlerContext.SM"><span class="nx">SM</span></span><span class="w">           </span><span class="o">*</span><a href="../../state"><span class="nx">state</span></a><span class="p">.</span><a href="../../state#StateMachine"><span class="nx">StateMachine</span></a><span class="w">
+</span><span class="w">	</span><span id="HandlerContext.Store"><span class="nx">Store</span></span><span class="w">        </span><a href="../../store"><span class="nx">store</span></a><span class="p">.</span><a href="../../store#Store"><span class="nx">Store</span></a><span class="w">
+</span><span class="w">	</span><span id="HandlerContext.Engine"><span class="nx">Engine</span></span><span class="w">       </span><a href="#EngineI"><span class="nx">EngineI</span></a><span class="w">
+</span><span class="w">	</span><span id="HandlerContext.AcceptorMode"><span class="nx">AcceptorMode</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
 </span><span class="p">}</span></pre>
     <p>HandlerContext provides engine components to admin message handlers.
 <h4 id="LifecycleHooks">type LifecycleHooks</h4>
