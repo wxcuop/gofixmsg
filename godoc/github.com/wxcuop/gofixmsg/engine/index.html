@@ -25,6 +25,12 @@
   <li><a href="#NewDefaultStore">func NewDefaultStore(sessionID string) store.Store</a></li>
   <li><a href="#ValidateMessage">func ValidateMessage(m *fixmsg.FixMessage, s *spec.FixSpec) error</a></li>
   <li>
+      <a href="#AdminCallbacks">type AdminCallbacks</a>
+      </li>
+  <li>
+      <a href="#AppCallbacks">type AppCallbacks</a>
+      </li>
+  <li>
       <a href="#Application">type Application</a>
       </li>
   <li>
@@ -44,6 +50,7 @@
           <li><a href="#FixEngine.SendMessage">func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error</a></li>
           <li><a href="#FixEngine.SessionSend">func (e *FixEngine) SessionSend(b []byte) error</a></li>
           <li><a href="#FixEngine.SetApplication">func (e *FixEngine) SetApplication(app Application)</a></li>
+          <li><a href="#FixEngine.SetConfig">func (e *FixEngine) SetConfig(mgr *config.Manager)</a></li>
           <li><a href="#FixEngine.SetReconnectParams">func (e *FixEngine) SetReconnectParams(initial, max time.Duration, enable bool)</a></li>
           <li><a href="#FixEngine.SetSessionID">func (e *FixEngine) SetSessionID(sid string)</a></li>
           <li><a href="#FixEngine.SetupComponents">func (e *FixEngine) SetupComponents(sm *state.StateMachine, st store.Store)</a></li>
@@ -60,6 +67,9 @@
           <li><a href="#HeartbeatMonitor.Start">func (h *HeartbeatMonitor) Start(ctx context.Context)</a></li>
           <li><a href="#HeartbeatMonitor.Stop">func (h *HeartbeatMonitor) Stop()</a></li>
           </ul>
+      </li>
+  <li>
+      <a href="#LifecycleHooks">type LifecycleHooks</a>
       </li>
   <li>
       <a href="#MultiSessionEngine">type MultiSessionEngine</a>
@@ -119,43 +129,40 @@
 and optionally against a Data Dictionary (FixSpec) if provided.
 <h3 id="pkg-types">Types</h3>
   
-  <h4 id="Application">type Application</h4>
+  <h4 id="AdminCallbacks">type AdminCallbacks</h4>
     
-    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">Application</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span><span class="w">
-</span><span class="w">	</span><span class="c1">// OnCreate is called when a session is created (before logon).</span><span class="w">
-</span><span class="w">	</span><span id="Application.OnCreate"><span class="nf">OnCreate</span></span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
-</span><span class="w">
-</span><span class="w">	</span><span class="c1">// OnLogon is called after a successful logon.</span><span class="w">
-</span><span class="w">	</span><span id="Application.OnLogon"><span class="nf">OnLogon</span></span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
-</span><span class="w">
-</span><span class="w">	</span><span class="c1">// OnLogout is called after a logout.</span><span class="w">
-</span><span class="w">	</span><span id="Application.OnLogout"><span class="nf">OnLogout</span></span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
-</span><span class="w">
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">AdminCallbacks</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span><span class="w">
 </span><span class="w">	</span><span class="c1">// ToAdmin is called just before an admin message (35=A/5/0/1/2/3/4) is sent.</span><span class="w">
 </span><span class="w">	</span><span class="c1">// The application may modify the message or return error to reject sending.</span><span class="w">
-</span><span class="w">	</span><span id="Application.ToAdmin"><span class="nf">ToAdmin</span></span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="w">
-</span><span class="w">
+</span><span class="w">	</span><span id="AdminCallbacks.ToAdmin"><span class="nf">ToAdmin</span></span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// FromAdmin is called after an admin message is received and parsed.</span><span class="w">
 </span><span class="w">	</span><span class="c1">// The application may reject processing by returning error.</span><span class="w">
-</span><span class="w">	</span><span id="Application.FromAdmin"><span class="nf">FromAdmin</span></span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="w">
-</span><span class="w">
+</span><span class="w">	</span><span id="AdminCallbacks.FromAdmin"><span class="nf">FromAdmin</span></span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="w">
+</span><span class="p">}</span></pre>
+    <p>AdminCallbacks defines admin-level message callbacks.
+<h4 id="AppCallbacks">type AppCallbacks</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">AppCallbacks</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span><span class="w">
 </span><span class="w">	</span><span class="c1">// ToApp is called just before an application message (not admin) is sent.</span><span class="w">
 </span><span class="w">	</span><span class="c1">// The application may modify the message or return error to reject sending.</span><span class="w">
-</span><span class="w">	</span><span id="Application.ToApp"><span class="nf">ToApp</span></span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="w">
-</span><span class="w">
+</span><span class="w">	</span><span id="AppCallbacks.ToApp"><span class="nf">ToApp</span></span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// FromApp is called after an application message is received and parsed.</span><span class="w">
 </span><span class="w">	</span><span class="c1">// The application may reject processing by returning error.</span><span class="w">
-</span><span class="w">	</span><span id="Application.FromApp"><span class="nf">FromApp</span></span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="w">
-</span><span class="w">
+</span><span class="w">	</span><span id="AppCallbacks.FromApp"><span class="nf">FromApp</span></span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// OnMessage is called for every application-level message after it has been received and processed.</span><span class="w">
-</span><span class="w">	</span><span class="c1">// This is called after FromApp regardless of result. Use this for generic message handling.</span><span class="w">
-</span><span class="w">	</span><span id="Application.OnMessage"><span class="nf">OnMessage</span></span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
-</span><span class="w">
+</span><span class="w">	</span><span id="AppCallbacks.OnMessage"><span class="nf">OnMessage</span></span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
 </span><span class="w">	</span><span class="c1">// OnReject is called when a message is rejected (e.g., invalid seqnum, parsing error).</span><span class="w">
-</span><span class="w">	</span><span id="Application.OnReject"><span class="nf">OnReject</span></span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">reason</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
+</span><span class="w">	</span><span id="AppCallbacks.OnReject"><span class="nf">OnReject</span></span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">reason</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
+</span><span class="p">}</span></pre>
+    <p>AppCallbacks defines application-level message and rejection callbacks.
+<h4 id="Application">type Application</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">Application</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><a href="#LifecycleHooks"><span class="nx">LifecycleHooks</span></a><span class="w">
+</span><span class="w">	</span><a href="#AdminCallbacks"><span class="nx">AdminCallbacks</span></a><span class="w">
+</span><span class="w">	</span><a href="#AppCallbacks"><span class="nx">AppCallbacks</span></a><span class="w">
 </span><span class="p">}</span></pre>
     <p>Application defines callbacks for FIX session lifecycle and message events.
-Applications implement this interface to hook into session management and message processing.
 <h4 id="FixEngine">type FixEngine</h4>
     
     <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">FixEngine</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
@@ -176,6 +183,8 @@ Applications implement this interface to hook into session management and messag
 </span><span class="w">
 </span><span class="w">	</span><span class="c1">// logger for engine operations</span><span class="w">
 </span><span class="w">	</span><span id="FixEngine.Logger"><span class="nx">Logger</span></span><span class="w"> </span><span class="o">*</span><a href="https://pkg.go.dev/log/slog"><span class="nx">slog</span></a><span class="p">.</span><a href="https://pkg.go.dev/log/slog#Logger"><span class="nx">Logger</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// injected config manager (optional)</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.Config"><span class="nx">Config</span></span><span class="w"> </span><span class="o">*</span><a href="../config"><span class="nx">config</span></a><span class="p">.</span><a href="../config#Manager"><span class="nx">Manager</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// scheduler for config-driven actions</span><span class="w">
 </span><span class="w">	</span><span id="FixEngine.Scheduler"><span class="nx">Scheduler</span></span><span class="w"> </span><span class="o">*</span><a href="../scheduler"><span class="nx">scheduler</span></a><span class="p">.</span><a href="../scheduler#RuntimeScheduler"><span class="nx">RuntimeScheduler</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
@@ -232,6 +241,10 @@ Applications implement this interface to hook into session management and messag
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetApplication</span><span class="p">(</span><span class="nx">app</span><span class="w"> </span><a href="#Application"><span class="nx">Application</span></a><span class="p">)</span></pre>
   <p>SetApplication sets the application callback handler.
+<h5 id="FixEngine.SetConfig">func (*FixEngine) SetConfig</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetConfig</span><span class="p">(</span><span class="nx">mgr</span><span class="w"> </span><span class="o">*</span><a href="../config"><span class="nx">config</span></a><span class="p">.</span><a href="../config#Manager"><span class="nx">Manager</span></a><span class="p">)</span></pre>
+  <p>SetConfig injects a config.Manager into the engine.
 <h5 id="FixEngine.SetReconnectParams">func (*FixEngine) SetReconnectParams</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetReconnectParams</span><span class="p">(</span><span class="nx">initial</span><span class="p">,</span><span class="w"> </span><span class="nx">max</span><span class="w"> </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="p">,</span><span class="w"> </span><span class="nx">enable</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="p">)</span></pre>
@@ -277,7 +290,18 @@ Also loads TLS configuration from config if ssl_* keys are present.
   <h5 id="HeartbeatMonitor.Stop">func (*HeartbeatMonitor) Stop</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">h</span><span class="w"> </span><span class="o">*</span><a href="#HeartbeatMonitor"><span class="nx">HeartbeatMonitor</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Stop</span><span class="p">()</span></pre>
-  <h4 id="MultiSessionEngine">type MultiSessionEngine</h4>
+  <h4 id="LifecycleHooks">type LifecycleHooks</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">LifecycleHooks</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span class="c1">// OnCreate is called when a session is created (before logon).</span><span class="w">
+</span><span class="w">	</span><span id="LifecycleHooks.OnCreate"><span class="nf">OnCreate</span></span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
+</span><span class="w">	</span><span class="c1">// OnLogon is called after a successful logon.</span><span class="w">
+</span><span class="w">	</span><span id="LifecycleHooks.OnLogon"><span class="nf">OnLogon</span></span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
+</span><span class="w">	</span><span class="c1">// OnLogout is called after a logout.</span><span class="w">
+</span><span class="w">	</span><span id="LifecycleHooks.OnLogout"><span class="nf">OnLogout</span></span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
+</span><span class="p">}</span></pre>
+    <p>LifecycleHooks defines session lifecycle callbacks.
+<h4 id="MultiSessionEngine">type MultiSessionEngine</h4>
     
     <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">MultiSessionEngine</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
 </span><span class="w">
