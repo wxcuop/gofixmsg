@@ -4,7 +4,7 @@ title: Session, Engine & Persistence
 description: FixEngine lifecycle, TCP session framing, admin message handlers, state machine, sequence management, and SQLite store.
 resource: engine/session
 tags: [engine, session, handler, statemachine, store, heartbeat]
-timestamp: 2026-12-27T05:11:11Z
+timestamp: 2026-12-27T05:12:01Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -30,8 +30,8 @@ status: active
 
 - `engine/handler`: `Processor` dispatches by tag `35` (`MsgType`) and wraps non-admin handlers with `FromApp` / `OnMessage` / `OnReject`. `RegisterDefaultHandlers` wires separate admin handlers (`admin_session.go`, `admin_resend.go`, `admin_heartbeat.go`, `messages.go`) for `A`, `5`, `2` (ResendRequest with GapFill `SendingTime` and outbound persistence in `FixEngine.SendMessage`), `4` (SequenceReset advancing incoming seqnum and rejecting regressions), `1`, and `0`.
 - `HeartbeatMonitor`: depends on a narrow `heartbeatEngine` interface (`SendMessage`, `StopSession`, `CompIDs`, `GetLogger`) rather than concrete `*FixEngine`.
-- `state.StateMachine`: thread-safe state transitions with async subscriber notifications.
-- `store.Store` & `store.SQLiteStore`: persists `messages` and `sessions` (`seq`, `in_seq`) in SQLite (`WAL` mode) and exposes `Close() error`.
+- `state.StateMachine`: thread-safe state transitions with async subscriber notifications, including `EventLogoutReceived` from `StateActive`.
+- `store.Store` & `store.SQLiteStore`: persists `messages` and `sessions` (`seq`, `in_seq`) in SQLite (`WAL` mode, `SetMaxOpenConns(1)`, `busy_timeout=5000`) and exposes `Close() error`.
 
 ## Related Concepts
 

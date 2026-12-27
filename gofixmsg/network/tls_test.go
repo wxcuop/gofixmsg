@@ -118,3 +118,15 @@ func TestLoadTLSConfigNoFiles(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, cfg)
 }
+
+func TestLoadTLSConfig_CAOnlyOneWay(t *testing.T) {
+	tmpDir := t.TempDir()
+	caFile, _ := generateTestCert(t, tmpDir)
+
+	cfg, err := network.LoadTLSConfig("", "", caFile)
+	require.NoError(t, err)
+	require.NotNil(t, cfg)
+	require.NotNil(t, cfg.RootCAs)
+	require.Empty(t, cfg.Certificates)
+	require.Equal(t, uint16(tls.VersionTLS12), cfg.MinVersion)
+}

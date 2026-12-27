@@ -123,6 +123,9 @@ func (s *StateMachine) OnEvent(event string) (string, error) {
 		if event == EventLogout {
 			next = StateLogoutInProgress
 			transitionFound = true
+		} else if event == EventLogoutReceived {
+			next = StateDisconnected
+			transitionFound = true
 		} else if event == EventDisconnect {
 			next = StateReconnecting
 			transitionFound = true

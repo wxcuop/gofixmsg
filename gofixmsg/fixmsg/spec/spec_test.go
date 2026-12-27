@@ -100,3 +100,39 @@ func TestLoadBytes_InvalidXML(t *testing.T) {
 	_, err := spec.LoadBytes([]byte("<broken"))
 	assert.Error(t, err)
 }
+
+func TestNilFixSpecTagNumber(t *testing.T) {
+	var s *spec.FixSpec
+	num, ok := s.TagNumber("Symbol")
+	require.False(t, ok)
+	require.Equal(t, 0, num)
+}
+
+func TestPopulateGroupSpecPreservesFirstTagAcrossComponents(t *testing.T) {
+	xmlSpec := []byte(`
+<fix major="4" minor="4" type="FIX">
+  <messages>
+    <message name="NewOrderSingle" msgtype="D">
+      <group name="NoParties">
+        <field name="PartyID"/>
+        <component name="PartyDetails"/>
+      </group>
+    </message>
+  </messages>
+  <components>
+    <component name="PartyDetails">
+      <field name="PartyRole"/>
+    </component>
+  </components>
+  <fields>
+    <field number="448" name="PartyID" type="STRING"/>
+    <field number="452" name="PartyRole" type="INT"/>
+    <field number="453" name="NoParties" type="NUMINGROUP"/>
+  </fields>
+</fix>`)
+	s, err := spec.LoadBytes(xmlSpec)
+	require.NoError(t, err)
+	gs := s.MessageByType("D").Groups[453]
+	require.NotNil(t, gs)
+	require.Equal(t, 448, gs.FirstTag, "component expansion must not overwrite FirstTag")
+}

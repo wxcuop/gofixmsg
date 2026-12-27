@@ -380,3 +380,24 @@ func TestProcessor_RegisterWithFromAppCallsOnce(t *testing.T) {
 	assert.Equal(t, 1, app.fromAppCount, "FromApp should be called once")
 	assert.Equal(t, 1, app.onMessageCount, "OnMessage should be called once")
 }
+
+func TestLogoutHandler_NoPingPongWhenLogoutInProgress(t *testing.T) {
+	mockStore := NewMockStore()
+	sm := state.NewStateMachine()
+	_, _ = sm.OnEvent(state.EventConnect)
+	_, _ = sm.OnEvent(state.EventConnected)
+	_, _ = sm.OnEvent(state.EventLogonReceived)
+	_, _ = sm.OnEvent(state.EventLogout)
+	assert.Equal(t, state.StateLogoutInProgress, sm.State())
+
+	conn := &DummyConn{}
+	fe := &testEngine{SeqMgr: &testSeqMgr{}, conn: conn, sessionID: "session1"}
+	ctx := &HandlerContext{SM: sm, Store: mockStore, Engine: fe}
+	proc := NewProcessor()
+	RegisterDefaultHandlers(proc, ctx)
+
+	logout := NewLogoutMessage("SENDER", "TARGET")
+	assert.NoError(t, proc.Process(logout))
+	assert.Equal(t, 0, len(conn.written), "must not reply with Logout when already in LogoutInProgress")
+	assert.Equal(t, state.StateDisconnected, sm.State())
+}

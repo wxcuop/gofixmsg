@@ -4,7 +4,7 @@ title: Wire Codec & QuickFIX Spec
 description: FIX message representation, repeating groups, SOH wire codec, and QuickFIX XML data dictionary loading.
 resource: fixmsg/wire-codec
 tags: [fixmsg, codec, spec, repeating-group, wire]
-timestamp: 2026-12-27T05:04:04Z
+timestamp: 2026-12-27T05:12:01Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -28,8 +28,8 @@ status: active
 
 ## QuickFIX XML Spec (`fixmsg/spec`)
 
-- `spec.Load(filename)` and `spec.LoadBytes(data)` unmarshal QuickFIX XML into `FixSpec` (`Tags`, `MessagesByType`, `MessagesByName`).
-- Expands `<component>` references recursively into `MessageSpec` and `GroupSpec` (`FirstTag`, `Tags`, `RequiredTags`, `NestedGroups`).
+- `spec.Load(filename)` and `spec.LoadBytes(data)` unmarshal QuickFIX XML into `FixSpec` (`Tags`, `MessagesByType`, `MessagesByName`); `TagNumber` is nil-safe.
+- Expands `<component>` references recursively into `MessageSpec` and `GroupSpec` (`FirstTag` preserved from the first group field, `Tags`, `RequiredTags`, `NestedGroups`).
 
 ## Related Concepts
 

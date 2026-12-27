@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/wxcuop/gofixmsg/fixmsg"
+	"github.com/wxcuop/gofixmsg/state"
 )
 
 func handleLogon(ctx *HandlerContext, m *fixmsg.FixMessage) error {
@@ -39,7 +40,7 @@ func handleLogout(ctx *HandlerContext, m *fixmsg.FixMessage) error {
 			return err
 		}
 	}
-	if ctx.Engine != nil {
+	if ctx.Engine != nil && (ctx.SM == nil || ctx.SM.State() != state.StateLogoutInProgress) {
 		sender, _ := m.Get(56)
 		target, _ := m.Get(49)
 		out := NewLogoutMessage(sender, target)

@@ -20,8 +20,9 @@ func (s *SQLiteStore) Init(path string) error {
 	if err != nil {
 		return fmt.Errorf("sqlite: open: %w", err)
 	}
+	db.SetMaxOpenConns(1)
 	// set some pragmas for reasonable defaults
-	if _, err := db.Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;"); err != nil {
+	if _, err := db.Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000;"); err != nil {
 		_ = db.Close()
 		return fmt.Errorf("sqlite: pragmas: %w", err)
 	}

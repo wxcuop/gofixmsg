@@ -4,7 +4,7 @@ title: GoFixMsg OKF Knowledge Bundle Log
 description: Newest-first changelog tracking how and when the GoFixMsg OKF knowledge bundle evolves. Capped at ~30 KB; older entries rotate to docs/okf-archive/.
 resource: okf/log
 tags: [gofixmsg, changelog, log, okf]
-timestamp: 2026-12-27T05:11:11Z
+timestamp: 2026-12-27T05:12:01Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -13,6 +13,15 @@ status: active
 # GoFixMsg OKF Bundle Log
 
 This file tracks sequential updates to the [GoFixMsg OKF Knowledge Graph](./index.md).
+
+## 2026-12-27 — Updated `architecture-overview.md`
+- Sprint 6: 1-way CA TLS 1.2+, removed committed example binaries and dead handler package
+
+## 2026-12-27 — Updated `session-and-engine.md`
+- Sprint 6: active-state EventLogoutReceived, no Logout ping-pong, SQLite busy_timeout
+
+## 2026-12-27 — Updated `wire-codec-and-spec.md`
+- Sprint 6: nil-safe FixSpec.TagNumber and FirstTag preservation across components
 
 ## 2026-12-27 — Updated `session-and-engine.md`
 - Sprint 5: fixed Session.Send channel race, SeqManager lock ordering, Scheduler dedup/restart, and Processor double-wrap

@@ -111,3 +111,18 @@ func TestStateMachine_NewEvents(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, state.StateDisconnected, ns)
 }
+
+func TestStateMachine_ActiveLogoutReceived(t *testing.T) {
+	sm := state.NewStateMachine()
+	_, err := sm.OnEvent(state.EventConnect)
+	require.NoError(t, err)
+	_, err = sm.OnEvent(state.EventConnected)
+	require.NoError(t, err)
+	_, err = sm.OnEvent(state.EventLogonReceived)
+	require.NoError(t, err)
+	require.Equal(t, state.StateActive, sm.State())
+
+	next, err := sm.OnEvent(state.EventLogoutReceived)
+	require.NoError(t, err)
+	require.Equal(t, state.StateDisconnected, next)
+}

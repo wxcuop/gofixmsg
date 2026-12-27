@@ -12,19 +12,23 @@ import (
 // Returns an error if cert/key files are specified but cannot be loaded.
 // caFile is used to configure both RootCAs (for client cert verification) and ClientCAs (for server cert verification).
 func LoadTLSConfig(certFile, keyFile, caFile string) (*tls.Config, error) {
-	// No TLS config if no cert file
-	if certFile == "" {
+	// No TLS config if neither cert nor CA file is provided
+	if certFile == "" && caFile == "" {
 		return nil, nil
 	}
 
-	cfg := &tls.Config{}
-
-	// Load server certificate and key
-	cert, err := tls.LoadX509KeyPair(certFile, keyFile)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load certificate/key pair: %w", err)
+	cfg := &tls.Config{
+		MinVersion: tls.VersionTLS12,
 	}
-	cfg.Certificates = []tls.Certificate{cert}
+
+	if certFile != "" {
+		// Load server/client certificate and key
+		cert, err := tls.LoadX509KeyPair(certFile, keyFile)
+		if err != nil {
+			return nil, fmt.Errorf("failed to load certificate/key pair: %w", err)
+		}
+		cfg.Certificates = []tls.Certificate{cert}
+	}
 
 	// Load CA certificate if provided (for peer verification)
 	if caFile != "" {
@@ -40,11 +44,11 @@ func LoadTLSConfig(certFile, keyFile, caFile string) (*tls.Config, error) {
 		}
 
 		// Configure for both client and server verification modes
-		// RootCAs: used for verifying peer certs when in client mode (initiator)
 		cfg.RootCAs = caCertPool
-		// ClientCAs: used for verifying client certs when in server mode (acceptor)
-		cfg.ClientCAs = caCertPool
-		cfg.ClientAuth = tls.RequireAndVerifyClientCert
+		if certFile != "" {
+			cfg.ClientCAs = caCertPool
+			cfg.ClientAuth = tls.RequireAndVerifyClientCert
+		}
 	}
 
 	return cfg, nil

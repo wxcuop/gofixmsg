@@ -59,6 +59,9 @@ func (s *FixSpec) TagByNumber(n int) *FixTag {
 
 // TagNumber returns the tag number for tagName, (0, false) if unknown.
 func (s *FixSpec) TagNumber(tagName string) (int, bool) {
+	if s == nil {
+		return 0, false
+	}
 	for n, t := range s.Tags {
 		if t.Name == tagName {
 			return n, true
@@ -231,18 +234,14 @@ func buildGroupSpec(numberTag int, g xmlGroup, compMap map[string]*xmlComponent,
 }
 
 func populateGroupSpec(gs *GroupSpec, fields []xmlFieldRef, groups []xmlGroup, comps []xmlCompRef, compMap map[string]*xmlComponent, nameToNum map[string]int) {
-	// The first field in the XML defines the FirstTag
-	firstSet := false
-
 	for _, f := range fields {
 		if num, ok := nameToNum[f.Name]; ok {
 			gs.Tags[num] = struct{}{}
 			if f.Required == "Y" {
 				gs.RequiredTags[num] = struct{}{}
 			}
-			if !firstSet {
+			if gs.FirstTag == 0 {
 				gs.FirstTag = num
-				firstSet = true
 			}
 		}
 	}
@@ -253,9 +252,8 @@ func populateGroupSpec(gs *GroupSpec, fields []xmlFieldRef, groups []xmlGroup, c
 				gs.RequiredTags[num] = struct{}{}
 			}
 			gs.NestedGroups[num] = buildGroupSpec(num, g, compMap, nameToNum)
-			if !firstSet {
+			if gs.FirstTag == 0 {
 				gs.FirstTag = num
-				firstSet = true
 			}
 		}
 	}

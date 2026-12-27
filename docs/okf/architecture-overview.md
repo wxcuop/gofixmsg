@@ -4,7 +4,7 @@ title: Architecture Overview & Package Map
 description: Repository layout, Go module boundary, and package responsibilities in GoFixMsg.
 resource: architecture/overview
 tags: [architecture, packages, layout, gofixmsg]
-timestamp: 2026-12-27T05:01:24Z
+timestamp: 2026-12-27T05:12:01Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -28,7 +28,7 @@ status: active
 | `engine` | `FixEngine`, `MultiSessionEngine`, `SeqManager`, `HeartbeatMonitor`, `ValidateMessage`, `Application` |
 | `engine/session` | `Session` TCP framing (`findBodyLengthFrameEnd`), `readLoop`, `writeLoop`, `Send` |
 | `engine/handler` | `Processor`, `RegisterDefaultHandlers` (`A`, `5`, `2`, `4`, `1`, `0`), `EngineI`/`SeqMgrI` |
-| `network` | `Initiator`, `Acceptor`, `Conn` (8192-byte buffered `net.Conn` wrapper), `LoadTLSConfig` |
+| `network` | `Initiator`, `Acceptor`, `Conn` (8192-byte buffered `net.Conn` wrapper), `LoadTLSConfig` (TLS 1.2+, 1-way CA or mTLS) |
 | `state` | `StateMachine` (`Disconnected` → `Connecting` → `AwaitingLogon` → `Active` → `LogoutInProgress` / `Reconnecting`) |
 | `store` | `Store` interface and `SQLiteStore` (`modernc.org/sqlite`) |
 | `heartbeat` | Periodic `Heartbeat` ticker |
