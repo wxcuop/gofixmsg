@@ -33,6 +33,7 @@
           <li><a href="#Session.SetCodec">func (s *Session) SetCodec(c fixmsg.Codec)</a></li>
           <li><a href="#Session.SetOnClose">func (s *Session) SetOnClose(fn func())</a></li>
           <li><a href="#Session.SetOnMessage">func (s *Session) SetOnMessage(fn func(*fixmsg.FixMessage))</a></li>
+          <li><a href="#Session.SetVerifyChecksum">func (s *Session) SetVerifyChecksum(v bool)</a></li>
           <li><a href="#Session.Start">func (s *Session) Start()</a></li>
           <li><a href="#Session.Stop">func (s *Session) Stop()</a></li>
           </ul>
@@ -58,6 +59,8 @@
 </span><span class="w">
 </span><span class="w">	</span><span class="c1">// Codec parses inbound FIX frames; nil defaults to codec.New(nil).</span><span class="w">
 </span><span class="w">	</span><span id="Session.Codec"><span class="nx">Codec</span></span><span class="w"> </span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#Codec"><span class="nx">Codec</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// VerifyChecksum enables FIX tag 10 checksum verification on inbound frames.</span><span class="w">
+</span><span class="w">	</span><span id="Session.VerifyChecksum"><span class="nx">VerifyChecksum</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// logger for session operations</span><span class="w">
 </span><span class="w">	</span><span id="Session.Logger"><span class="nx">Logger</span></span><span class="w"> </span><span class="o">*</span><a href="https://pkg.go.dev/log/slog"><span class="nx">slog</span></a><span class="p">.</span><a href="https://pkg.go.dev/log/slog#Logger"><span class="nx">Logger</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
@@ -86,7 +89,11 @@ Context returns the session&apos;s context for use in monitoring and cancellatio
 <h5 id="Session.SetOnMessage">func (*Session) SetOnMessage</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#Session"><span class="nx">Session</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetOnMessage</span><span class="p">(</span><span class="nx">fn</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="o">*</span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">))</span></pre>
-  <h5 id="Session.Start">func (*Session) Start</h5>
+  <h5 id="Session.SetVerifyChecksum">func (*Session) SetVerifyChecksum</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#Session"><span class="nx">Session</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetVerifyChecksum</span><span class="p">(</span><span class="nx">v</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="p">)</span></pre>
+  <p>SetVerifyChecksum enables or disables FIX checksum verification on inbound frames.
+<h5 id="Session.Start">func (*Session) Start</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#Session"><span class="nx">Session</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Start</span><span class="p">()</span></pre>
   <h5 id="Session.Stop">func (*Session) Stop</h5>
