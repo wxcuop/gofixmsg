@@ -627,3 +627,33 @@ func TestSessionOversizedBufferClosesSession(t *testing.T) {
 		t.Fatal("expected session to close on oversized buffer")
 	}
 }
+
+func TestSessionConcurrentSendAndStop(t *testing.T) {
+	r, w := net.Pipe()
+	defer w.Close()
+	go func() {
+		buf := make([]byte, 4096)
+		for {
+			if _, err := w.Read(buf); err != nil {
+				return
+			}
+		}
+	}()
+
+	s := NewSession(r, &fakeProcessor{ch: make(chan *fixmsg.FixMessage, 1)})
+	s.Start()
+
+	var wg sync.WaitGroup
+	for i := 0; i < 16; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 20; j++ {
+				_ = s.Send([]byte("8=FIX.4.4\x019=5\x0135=0\x0110=000\x01"))
+			}
+		}()
+	}
+	time.Sleep(5 * time.Millisecond)
+	s.Stop()
+	wg.Wait()
+}

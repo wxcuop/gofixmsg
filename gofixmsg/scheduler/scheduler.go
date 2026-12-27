@@ -22,13 +22,14 @@ type RuntimeScheduler struct {
 	done     chan struct{}
 	running  bool
 	handlers map[string]func() // action handlers: start, stop, reset, reset_start
+	lastRun  map[string]string // key: time|action -> YYYY-MM-DD HH:MM
 }
 
 // NewRuntimeScheduler creates a new scheduler (not started)
 func NewRuntimeScheduler() *RuntimeScheduler {
 	return &RuntimeScheduler{
-		done:     make(chan struct{}),
 		handlers: make(map[string]func()),
+		lastRun:  make(map[string]string),
 	}
 }
 
@@ -67,10 +68,12 @@ func (s *RuntimeScheduler) Start() {
 		s.mu.Unlock()
 		return
 	}
+	done := make(chan struct{})
+	s.done = done
 	s.running = true
 	s.mu.Unlock()
 
-	go s.run()
+	go s.run(done)
 }
 
 // Stop halts the scheduler
@@ -80,19 +83,22 @@ func (s *RuntimeScheduler) Stop() {
 		s.mu.Unlock()
 		return
 	}
+	done := s.done
 	s.running = false
 	s.mu.Unlock()
-	close(s.done)
+	if done != nil {
+		close(done)
+	}
 }
 
 // run is the main scheduler loop (runs once per minute)
-func (s *RuntimeScheduler) run() {
+func (s *RuntimeScheduler) run(done chan struct{}) {
 	ticker := time.NewTicker(1 * time.Minute)
 	defer ticker.Stop()
 
 	for {
 		select {
-		case <-s.done:
+		case <-done:
 			return
 		case <-ticker.C:
 			s.checkAndExecute()
@@ -102,46 +108,52 @@ func (s *RuntimeScheduler) run() {
 
 // checkAndExecute checks if any scheduled tasks should run now
 func (s *RuntimeScheduler) checkAndExecute() {
-	s.mu.RLock()
-	tasks := s.tasks
-	handlers := s.handlers
-	s.mu.RUnlock()
-
 	now := time.Now()
 	nowMinute := now.Truncate(time.Minute)
 
+	s.mu.Lock()
+	tasks := make([]ScheduleTask, len(s.tasks))
+	copy(tasks, s.tasks)
+
+	var toRun []func()
 	for _, task := range tasks {
-		// Parse task time (HH:MM format)
 		t, err := time.Parse("15:04", task.Time)
 		if err != nil {
 			log.Printf("scheduler: invalid time format in task: %v", task)
 			continue
 		}
-
-		// Get task time for today
 		taskTime := time.Date(now.Year(), now.Month(), now.Day(),
 			t.Hour(), t.Minute(), 0, 0, now.Location())
-
-		// Check if task is due in this minute or the immediately previous minute.
-		// This tolerates scheduler tick jitter and HH:MM second truncation.
 		delta := nowMinute.Sub(taskTime)
 		if delta >= 0 && delta <= time.Minute {
-			handler, ok := handlers[task.Action]
+			slotKey := task.Time + "|" + task.Action
+			slotVal := taskTime.Format("2006-01-02 15:04")
+			if s.lastRun == nil {
+				s.lastRun = make(map[string]string)
+			}
+			if s.lastRun[slotKey] == slotVal {
+				continue
+			}
+			fn, ok := s.handlers[task.Action]
 			if !ok {
 				log.Printf("scheduler: unknown action: %s", task.Action)
 				continue
 			}
-
-			// Execute handler
-			go func(f func()) {
-				defer func() {
-					if r := recover(); r != nil {
-						log.Printf("scheduler: handler panicked: %v", r)
-					}
-				}()
-				f()
-			}(handler)
+			s.lastRun[slotKey] = slotVal
+			toRun = append(toRun, fn)
 		}
+	}
+	s.mu.Unlock()
+
+	for _, fn := range toRun {
+		go func(f func()) {
+			defer func() {
+				if r := recover(); r != nil {
+					log.Printf("scheduler: handler panicked: %v", r)
+				}
+			}()
+			f()
+		}(fn)
 	}
 }
 

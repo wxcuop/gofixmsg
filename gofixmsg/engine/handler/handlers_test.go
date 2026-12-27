@@ -351,3 +351,32 @@ func TestSequenceResetHandler_UpdatesIncomingAndRejectsRegression(t *testing.T) 
 	bad.SetLenAndChecksum()
 	assert.Error(t, proc.Process(bad))
 }
+
+type countingApp struct {
+	fromAppCount   int
+	onMessageCount int
+}
+
+func (a *countingApp) OnCreate(string)                             {}
+func (a *countingApp) OnLogon(string)                              {}
+func (a *countingApp) OnLogout(string)                             {}
+func (a *countingApp) ToAdmin(*fixmsg.FixMessage, string) error    { return nil }
+func (a *countingApp) FromAdmin(*fixmsg.FixMessage, string) error  { return nil }
+func (a *countingApp) ToApp(*fixmsg.FixMessage, string) error      { return nil }
+func (a *countingApp) FromApp(*fixmsg.FixMessage, string) error    { a.fromAppCount++; return nil }
+func (a *countingApp) OnMessage(*fixmsg.FixMessage, string)        { a.onMessageCount++ }
+func (a *countingApp) OnReject(*fixmsg.FixMessage, string, string) {}
+
+func TestProcessor_RegisterWithFromAppCallsOnce(t *testing.T) {
+	app := &countingApp{}
+	proc := NewProcessor()
+	proc.SetApplication(app)
+	proc.RegisterWithFromApp("D", "SID-1", func(m *fixmsg.FixMessage) error {
+		return nil
+	})
+
+	msg := fixmsg.NewFixMessageFromMap(map[int]string{fixmsg.TagMsgType: "D"})
+	assert.NoError(t, proc.Process(msg))
+	assert.Equal(t, 1, app.fromAppCount, "FromApp should be called once")
+	assert.Equal(t, 1, app.onMessageCount, "OnMessage should be called once")
+}

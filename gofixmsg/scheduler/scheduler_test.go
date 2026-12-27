@@ -228,3 +228,33 @@ func TestScheduleAfter(t *testing.T) {
 
 // Compile-time check that RuntimeScheduler can be used as expected
 var _ = (*RuntimeScheduler)(nil)
+
+func TestRuntimeScheduler_DeduplicatesAndRestarts(t *testing.T) {
+	sched := NewRuntimeScheduler()
+	var count int
+	var mu sync.Mutex
+	sched.RegisterAction("tick", func() {
+		mu.Lock()
+		count++
+		mu.Unlock()
+	})
+
+	nowStr := time.Now().Format("15:04")
+	sched.mu.Lock()
+	sched.tasks = []ScheduleTask{{Time: nowStr, Action: "tick"}}
+	sched.mu.Unlock()
+
+	sched.checkAndExecute()
+	sched.checkAndExecute()
+	time.Sleep(50 * time.Millisecond)
+
+	mu.Lock()
+	assert.Equal(t, 1, count, "task should execute only once per minute slot")
+	mu.Unlock()
+
+	// Restartability: Start -> Stop -> Start -> Stop must not panic
+	sched.Start()
+	sched.Stop()
+	sched.Start()
+	sched.Stop()
+}

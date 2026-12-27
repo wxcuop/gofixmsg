@@ -4,7 +4,7 @@ title: Session, Engine & Persistence
 description: FixEngine lifecycle, TCP session framing, admin message handlers, state machine, sequence management, and SQLite store.
 resource: engine/session
 tags: [engine, session, handler, statemachine, store, heartbeat]
-timestamp: 2026-12-27T05:09:05Z
+timestamp: 2026-12-27T05:11:11Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -14,7 +14,7 @@ status: active
 
 ## Session Framing (`engine/session`)
 
-- `Session` wraps a `net.Conn` with `readLoop`, `writeLoop`, and a buffered `sendCh` (`chan []byte`, capacity 128).
+- `Session` wraps a `net.Conn` with `readLoop`, `writeLoop`, and a buffered `sendCh` (`chan []byte`, capacity 128); shutdown cancels `ctx` without closing `sendCh` so concurrent `Send` calls never race on a closed channel.
 - `findBodyLengthFrameEnd(buf)` frames inbound FIX messages using tag `8=` (`BeginString`), tag `9=` (`BodyLength`, capped at 1 MiB), exact byte count, and trailing `10=NNN\x01`; `readLoop` resynchronizes past leading garbage, enforces a 1 MiB buffer cap, and optionally verifies checksums via `SetVerifyChecksum(true)`.
 - Complete frames are parsed via `Session.getCodec()` (injectable `fixmsg.Codec` via `SetCodec`, defaulting to `codec.New(nil)`) and dispatched sequentially on the `readLoop` goroutine to preserve message ordering.
 

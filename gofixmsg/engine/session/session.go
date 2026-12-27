@@ -132,20 +132,9 @@ func (s *Session) abort() {
 	}
 	s.closed = true
 	s.mu.Unlock()
-	// cancel context first so concurrent Send sees ctx.Done
+	// cancel context first so concurrent Send and writeLoop see ctx.Done
 	s.cancel()
 	_ = s.Conn.Close()
-	// close send channel to wake writeLoop
-	select {
-	case <-s.ctx.Done():
-		// proceed
-	default:
-	}
-	// closing sendCh; guard against panic by recover
-	func() {
-		defer func() { _ = recover() }()
-		close(s.sendCh)
-	}()
 	// notify
 	s.onCloseOnce()
 }
@@ -174,11 +163,6 @@ func (s *Session) Stop() {
 	if !already {
 		s.cancel()
 		_ = s.Conn.Close()
-		// guard against double-close
-		func() {
-			defer func() { _ = recover() }()
-			close(s.sendCh)
-		}()
 	}
 	// wait for read/write goroutines to finish
 	s.wg.Wait()
@@ -297,20 +281,13 @@ func (s *Session) writeLoop() {
 }
 
 // Send enqueues a raw FIX frame (already with checksum) to the send queue.
-func (s *Session) Send(b []byte) (err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			// sendCh was closed concurrently (session is shutting down)
-			err = io.ErrClosedPipe
-		}
-	}()
-	// Check if session is already closed to avoid sending on closed channel
+func (s *Session) Send(b []byte) error {
 	s.mu.Lock()
-	if s.closed {
-		s.mu.Unlock()
+	closed := s.closed
+	s.mu.Unlock()
+	if closed {
 		return io.ErrClosedPipe
 	}
-	s.mu.Unlock()
 
 	select {
 	case <-s.ctx.Done():

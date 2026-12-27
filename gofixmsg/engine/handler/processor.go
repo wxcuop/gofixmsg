@@ -3,6 +3,7 @@ package handler
 import (
 	"fmt"
 	"log/slog"
+	"sync"
 
 	"github.com/wxcuop/gofixmsg/fixmsg"
 	"github.com/wxcuop/gofixmsg/fixmsg/spec"
@@ -10,6 +11,7 @@ import (
 
 // Processor dispatches by MsgType to registered handlers.
 type Processor struct {
+	mu             sync.RWMutex
 	h              map[string]func(*fixmsg.FixMessage) error
 	app            Application
 	spec           *spec.FixSpec
@@ -81,7 +83,9 @@ func (p *Processor) Register(msgType string, fn func(*fixmsg.FixMessage) error) 
 		// call the actual handler
 		return fn(m)
 	}
+	p.mu.Lock()
 	p.h[msgType] = wrapped
+	p.mu.Unlock()
 }
 
 // RegisterWithFromApp wraps a handler to automatically call FromApp for non-admin messages.
@@ -103,7 +107,9 @@ func (p *Processor) RegisterWithFromApp(msgType string, sessionID string, fn fun
 		// call the actual handler
 		return fn(m)
 	}
-	p.Register(msgType, wrapped)
+	p.mu.Lock()
+	p.h[msgType] = wrapped
+	p.mu.Unlock()
 }
 
 func (p *Processor) Process(m *fixmsg.FixMessage) error {
@@ -115,7 +121,11 @@ func (p *Processor) Process(m *fixmsg.FixMessage) error {
 	if validateErr != nil {
 		p.getLogger().Error("validation failed", "msgType", m.FixFragment[35], "error", validateErr)
 		if p.app != nil {
-			p.app.OnReject(m, fmt.Sprintf("Validation failed: %v", validateErr), "")
+			sessionID := ""
+			if p.getSessionIDFn != nil {
+				sessionID = p.getSessionIDFn()
+			}
+			p.app.OnReject(m, fmt.Sprintf("Validation failed: %v", validateErr), sessionID)
 		}
 		return fmt.Errorf("validation failed: %w", validateErr)
 	}
@@ -124,7 +134,10 @@ func (p *Processor) Process(m *fixmsg.FixMessage) error {
 	if mt == "" {
 		return fmt.Errorf("missing MsgType")
 	}
-	if fn, ok := p.h[mt]; ok {
+	p.mu.RLock()
+	fn, ok := p.h[mt]
+	p.mu.RUnlock()
+	if ok {
 		return fn(m)
 	}
 	return fmt.Errorf("no handler for %s", mt)

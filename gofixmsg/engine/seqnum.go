@@ -47,11 +47,10 @@ func (s *SeqManager) Outgoing() int {
 
 func (s *SeqManager) SetIncoming(n int) error {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.in = n
-	vIn, vOut := s.in, s.out
-	s.mu.Unlock()
 	if s.store != nil {
-		if err := s.store.SaveSessionSeq(s.sid, vOut, vIn); err != nil {
+		if err := s.store.SaveSessionSeq(s.sid, s.out, s.in); err != nil {
 			return fmt.Errorf("seqmgr: persist in seq: %w", err)
 		}
 	}
@@ -60,11 +59,10 @@ func (s *SeqManager) SetIncoming(n int) error {
 
 func (s *SeqManager) SetOutgoing(n int) error {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.out = n
-	vIn, vOut := s.in, s.out
-	s.mu.Unlock()
 	if s.store != nil {
-		if err := s.store.SaveSessionSeq(s.sid, vOut, vIn); err != nil {
+		if err := s.store.SaveSessionSeq(s.sid, s.out, s.in); err != nil {
 			return fmt.Errorf("seqmgr: persist out seq: %w", err)
 		}
 	}
@@ -73,26 +71,24 @@ func (s *SeqManager) SetOutgoing(n int) error {
 
 func (s *SeqManager) IncrementIncoming() (int, error) {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.in++
-	vIn, vOut := s.in, s.out
-	s.mu.Unlock()
 	if s.store != nil {
-		if err := s.store.SaveSessionSeq(s.sid, vOut, vIn); err != nil {
-			return vIn, fmt.Errorf("seqmgr: persist in seq: %w", err)
+		if err := s.store.SaveSessionSeq(s.sid, s.out, s.in); err != nil {
+			return s.in, fmt.Errorf("seqmgr: persist in seq: %w", err)
 		}
 	}
-	return vIn, nil
+	return s.in, nil
 }
 
 func (s *SeqManager) IncrementOutgoing() (int, error) {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.out++
-	vIn, vOut := s.in, s.out
-	s.mu.Unlock()
 	if s.store != nil {
-		if err := s.store.SaveSessionSeq(s.sid, vOut, vIn); err != nil {
-			return vOut, fmt.Errorf("seqmgr: persist out seq: %w", err)
+		if err := s.store.SaveSessionSeq(s.sid, s.out, s.in); err != nil {
+			return s.out, fmt.Errorf("seqmgr: persist out seq: %w", err)
 		}
 	}
-	return vOut, nil
+	return s.out, nil
 }
