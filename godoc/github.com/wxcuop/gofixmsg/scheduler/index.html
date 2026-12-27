@@ -23,11 +23,14 @@
 <ul>
   <li><a href="#ScheduleAfter">func ScheduleAfter(d time.Duration, f func())</a></li>
   <li>
+      <a href="#ConfigReader">type ConfigReader</a>
+      </li>
+  <li>
       <a href="#RuntimeScheduler">type RuntimeScheduler</a>
       <ul>
           <li><a href="#NewRuntimeScheduler">func NewRuntimeScheduler() *RuntimeScheduler</a></li>
           <li><a href="#RuntimeScheduler.GetTasks">func (s *RuntimeScheduler) GetTasks() []ScheduleTask</a></li>
-          <li><a href="#RuntimeScheduler.Load">func (s *RuntimeScheduler) Load(mgr *config.Manager) error</a></li>
+          <li><a href="#RuntimeScheduler.Load">func (s *RuntimeScheduler) Load(mgr ConfigReader) error</a></li>
           <li><a href="#RuntimeScheduler.RegisterAction">func (s *RuntimeScheduler) RegisterAction(name string, fn func())</a></li>
           <li><a href="#RuntimeScheduler.Start">func (s *RuntimeScheduler) Start()</a></li>
           <li><a href="#RuntimeScheduler.Stop">func (s *RuntimeScheduler) Stop()</a></li>
@@ -44,7 +47,13 @@
   <p>ScheduleAfter runs f after duration d in a new goroutine (original simple scheduler)
 <h3 id="pkg-types">Types</h3>
   
-  <h4 id="RuntimeScheduler">type RuntimeScheduler</h4>
+  <h4 id="ConfigReader">type ConfigReader</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">ConfigReader</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="ConfigReader.Get"><span class="nf">Get</span></span><span class="p">(</span><span class="nx">section</span><span class="p">,</span><span class="w"> </span><span class="nx">key</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="p">}</span></pre>
+    <p>ConfigReader provides read access to INI configuration sections.
+<h4 id="RuntimeScheduler">type RuntimeScheduler</h4>
     
     <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">RuntimeScheduler</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
 </span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
@@ -60,8 +69,8 @@
   <p>GetTasks returns a copy of currently loaded tasks (for testing)
 <h5 id="RuntimeScheduler.Load">func (*RuntimeScheduler) Load</h5>
   
-  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#RuntimeScheduler"><span class="nx">RuntimeScheduler</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Load</span><span class="p">(</span><span class="nx">mgr</span><span class="w"> </span><span class="o">*</span><a href="../config"><span class="nx">config</span></a><span class="p">.</span><a href="../config#Manager"><span class="nx">Manager</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
-  <p>Load parses [Scheduler] schedules JSON from ConfigManager
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#RuntimeScheduler"><span class="nx">RuntimeScheduler</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Load</span><span class="p">(</span><span class="nx">mgr</span><span class="w"> </span><a href="#ConfigReader"><span class="nx">ConfigReader</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>Load parses [Scheduler] schedules JSON from ConfigReader.
 <h5 id="RuntimeScheduler.RegisterAction">func (*RuntimeScheduler) RegisterAction</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#RuntimeScheduler"><span class="nx">RuntimeScheduler</span></a><span class="p">)</span><span class="w"> </span><span class="nf">RegisterAction</span><span class="p">(</span><span class="nx">name</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">fn</span><span class="w"> </span><span class="kd">func</span><span class="p">())</span></pre>
