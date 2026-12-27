@@ -44,3 +44,8 @@ go -C gofixmsg run ./cmd/okf index
   ```
 - Keep `docs/okf/log.md` under ~30 KB by rotating older entries to `docs/okf-archive/log-YYYY.md`.
 - Keep historical rewrite docs in `docs/archive/`.
+
+## 4. Claims & FIFO Landing Lease
+
+- Claim before editing: create `in-flight/NNN.md` (see [`in-flight/README.md`](in-flight/README.md)), regenerate [`IN-FLIGHT.md`](IN-FLIGHT.md) via `python3 tools/verify/check_claims.py --write-index`, and validate with `python3 tools/verify/check_claims.py`.
+- Serialize final rebase -> regate -> push through `python3 tools/verify/landing_lease.py`, deleting `in-flight/NNN.md` and regenerating `IN-FLIGHT.md` in the landing commit.

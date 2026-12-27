@@ -44,6 +44,9 @@ jobs:
           go -C gofixmsg run ./cmd/okf lint
           go -C gofixmsg run ./cmd/okf index
 
+      - name: Validate in-flight sprint claims
+        run: python3 tools/verify/check_claims.py
+
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v6
         with:
