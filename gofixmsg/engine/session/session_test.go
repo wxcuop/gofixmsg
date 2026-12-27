@@ -546,3 +546,84 @@ func TestSessionSetCodec(t *testing.T) {
 	}
 	_ = w.Close()
 }
+
+func TestSessionResyncsPastLeadingGarbage(t *testing.T) {
+	r, w := net.Pipe()
+	proc := &fakeProcessor{ch: make(chan *fixmsg.FixMessage, 1)}
+	s := NewSession(r, proc)
+	s.Start()
+	defer s.Stop()
+
+	_, err := w.Write([]byte("GARBAGE_BYTES_8X_8=FIX.4.2\x019=5\x0135=0\x0110=000\x01"))
+	require.NoError(t, err)
+
+	select {
+	case m := <-proc.ch:
+		mt, ok := m.Get(fixmsg.TagMsgType)
+		require.True(t, ok)
+		require.Equal(t, "0", mt)
+	case <-time.After(2 * time.Second):
+		t.Fatal("timeout waiting for resynchronized message")
+	}
+	_ = w.Close()
+}
+
+func TestSessionVerifyChecksum(t *testing.T) {
+	r, w := net.Pipe()
+	proc := &fakeProcessor{ch: make(chan *fixmsg.FixMessage, 2)}
+	s := NewSession(r, proc)
+	s.SetVerifyChecksum(true)
+	s.Start()
+	defer s.Stop()
+
+	// Invalid checksum (000) should be dropped
+	_, err := w.Write([]byte("8=FIX.4.4\x019=5\x0135=0\x0110=000\x01"))
+	require.NoError(t, err)
+
+	// Valid message built via FixMessage.ToWire()
+	valid := fixmsg.NewFixMessageFromMap(map[int]string{
+		fixmsg.TagBeginString: "FIX.4.4",
+		fixmsg.TagMsgType:     "0",
+	})
+	wire, err := valid.ToWire()
+	require.NoError(t, err)
+	_, err = w.Write(wire)
+	require.NoError(t, err)
+
+	select {
+	case m := <-proc.ch:
+		mt, _ := m.Get(fixmsg.TagMsgType)
+		require.Equal(t, "0", mt)
+	case <-time.After(2 * time.Second):
+		t.Fatal("timeout waiting for valid checksum message")
+	}
+	_ = w.Close()
+}
+
+func TestSessionOversizedBufferClosesSession(t *testing.T) {
+	r, w := net.Pipe()
+	proc := &fakeProcessor{ch: make(chan *fixmsg.FixMessage, 1)}
+	s := NewSession(r, proc)
+	s.Start()
+	defer s.Stop()
+
+	// Write > maxFrameBufferSize of incomplete frame data
+	chunk := make([]byte, 64*1024)
+	for i := range chunk {
+		chunk[i] = 'A'
+	}
+	go func() {
+		defer w.Close()
+		for i := 0; i < 20; i++ {
+			if _, err := w.Write(chunk); err != nil {
+				return
+			}
+		}
+	}()
+
+	select {
+	case <-s.Context().Done():
+	case <-time.After(2 * time.Second):
+		t.Fatal("expected session to close on oversized buffer")
+	}
+}

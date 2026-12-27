@@ -102,3 +102,20 @@ func TestHeartbeatMonitor_FakeEngine(t *testing.T) {
 	mt, _ := fe.sent[0].Get(fixmsg.TagMsgType)
 	require.Equal(t, "1", mt)
 }
+
+func TestHeartbeatMonitor_RestartAfterStop(t *testing.T) {
+	fe := &fakeHeartbeatEngine{}
+	mon := NewHeartbeatMonitor(fe, 15*time.Millisecond, 25*time.Millisecond)
+
+	mon.Start(context.Background())
+	mon.Stop()
+
+	mon.Start(context.Background())
+	defer mon.Stop()
+
+	require.Eventually(t, func() bool {
+		fe.mu.Lock()
+		defer fe.mu.Unlock()
+		return len(fe.sent) >= 1 && fe.stopped
+	}, 500*time.Millisecond, 10*time.Millisecond)
+}

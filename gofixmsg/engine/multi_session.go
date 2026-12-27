@@ -3,7 +3,6 @@ package engine
 import (
 	"fmt"
 	"sync"
-	"time"
 
 	"github.com/wxcuop/gofixmsg/engine/session"
 	"github.com/wxcuop/gofixmsg/fixmsg"
@@ -18,6 +17,7 @@ import (
 type MultiSessionEngine struct {
 	// session map keyed by session ID
 	sessions map[string]*FixEngine
+	stopped  bool
 	mu       sync.RWMutex
 
 	// Acceptor listens for incoming connections
@@ -68,6 +68,13 @@ func (m *MultiSessionEngine) Start() error {
 // handleNewConnection processes a new incoming connection.
 // It creates a session ID, initializes engine components, and starts message processing.
 func (m *MultiSessionEngine) handleNewConnection(conn *network.Conn) {
+	m.mu.RLock()
+	stopped := m.stopped
+	m.mu.RUnlock()
+	if stopped {
+		return
+	}
+
 	// Create session ID (will be finalized after logon contains BeginString, SenderCompID, TargetCompID)
 	sessionID := generateSessionID("")
 
@@ -92,16 +99,10 @@ func (m *MultiSessionEngine) handleNewConnection(conn *network.Conn) {
 	// Register this session in the multi-session map
 	m.registerSession(sessionID, engine)
 
-	// Start a monitor goroutine that waits for the session to close
-	// and then unregisters it from the map
-	go func() {
-		// Wait for the session to close using Context()
-		<-s.Context().Done()
-		// Give the engine's OnClose a moment to complete detach/cleanup
-		time.Sleep(10 * time.Millisecond)
-		// Unregister from the multi-session map
-		m.unregisterSession(sessionID)
-	}()
+	// Keep the handler alive for the full session lifetime so Acceptor does not
+	// close the connection prematurely.
+	<-s.Context().Done()
+	m.unregisterSession(sessionID)
 }
 
 // registerSession adds a session to the map.
@@ -114,11 +115,14 @@ func (m *MultiSessionEngine) registerSession(sessionID string, engine *FixEngine
 // unregisterSession removes a session from the map and closes it.
 func (m *MultiSessionEngine) unregisterSession(sessionID string) {
 	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	if engine, exists := m.sessions[sessionID]; exists {
-		engine.Close()
+	engine, exists := m.sessions[sessionID]
+	if exists {
 		delete(m.sessions, sessionID)
+	}
+	m.mu.Unlock()
+
+	if exists {
+		_ = engine.Close()
 	}
 }
 
@@ -139,16 +143,19 @@ func (m *MultiSessionEngine) SessionCount() int {
 
 // Stop closes all active sessions and stops accepting new connections.
 func (m *MultiSessionEngine) Stop() error {
-	m.Acceptor.Stop()
-
 	m.mu.Lock()
-	defer m.mu.Unlock()
-
+	m.stopped = true
+	engines := make([]*FixEngine, 0, len(m.sessions))
 	for sessionID, engine := range m.sessions {
-		engine.Close()
+		engines = append(engines, engine)
 		delete(m.sessions, sessionID)
 	}
-	return nil
+	m.mu.Unlock()
+
+	for _, engine := range engines {
+		_ = engine.Close()
+	}
+	return m.Acceptor.Stop()
 }
 
 // generateSessionID creates a session ID in the format:
@@ -180,14 +187,18 @@ func NewDefaultStore(sessionID string) store.Store {
 	return st
 }
 
-// BroadcastMessage sends a message to all active sessions (for admin messages).
+// BroadcastMessage sends a message to all active sessions.
 func (m *MultiSessionEngine) BroadcastMessage(msg *fixmsg.FixMessage) error {
 	m.mu.RLock()
-	defer m.mu.RUnlock()
+	engines := make([]*FixEngine, 0, len(m.sessions))
+	for _, engine := range m.sessions {
+		engines = append(engines, engine)
+	}
+	m.mu.RUnlock()
 
 	var lastErr error
-	for _, engine := range m.sessions {
-		if err := engine.HandleIncoming(msg); err != nil {
+	for _, engine := range engines {
+		if err := engine.SendMessage(msg); err != nil {
 			lastErr = err
 		}
 	}

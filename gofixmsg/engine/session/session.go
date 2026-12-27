@@ -3,16 +3,18 @@ package session
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"io"
 	"log/slog"
 	"net"
+	"strconv"
 	"sync"
 	"time"
 
 	"github.com/wxcuop/gofixmsg/fixmsg"
 	"github.com/wxcuop/gofixmsg/fixmsg/codec"
 )
+
+const maxFrameBufferSize = 1 << 20 // 1 MiB cap for inbound framing buffer
 
 // ProcessorIface is the minimal interface Session requires from a processor.
 type ProcessorIface interface {
@@ -38,6 +40,8 @@ type Session struct {
 	onCloseCalled bool
 	// Codec parses inbound FIX frames; nil defaults to codec.New(nil).
 	Codec fixmsg.Codec
+	// VerifyChecksum enables FIX tag 10 checksum verification on inbound frames.
+	VerifyChecksum bool
 	// logger for session operations
 	Logger *slog.Logger
 }
@@ -47,6 +51,20 @@ func (s *Session) getLogger() *slog.Logger {
 		return slog.Default()
 	}
 	return s.Logger
+}
+
+// SetVerifyChecksum enables or disables FIX checksum verification on inbound frames.
+func (s *Session) SetVerifyChecksum(v bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.VerifyChecksum = v
+}
+
+func (s *Session) verifyChecksum() bool {
+	s.mu.Lock()
+	v := s.VerifyChecksum
+	s.mu.Unlock()
+	return v
 }
 
 // SetCodec configures the codec used to parse inbound frames.
@@ -187,8 +205,22 @@ func (s *Session) readLoop() {
 		n, err := s.Conn.Read(tmp)
 		if n > 0 {
 			buf = append(buf, tmp[:n]...)
+			if len(buf) > maxFrameBufferSize {
+				s.getLogger().Error("inbound frame buffer exceeded limit", "size", len(buf), "limit", maxFrameBufferSize)
+				return
+			}
 			// try to extract complete frames using BodyLength framing
 			for {
+				if len(buf) >= 2 && !bytes.HasPrefix(buf, []byte("8=")) {
+					idx := bytes.Index(buf, []byte("8="))
+					if idx > 0 {
+						buf = buf[idx:]
+					} else {
+						// Keep at most 1 byte in case '8' is split across reads.
+						buf = buf[len(buf)-1:]
+						break
+					}
+				}
 				end := findBodyLengthFrameEnd(buf)
 				if end < 0 {
 					break
@@ -197,6 +229,13 @@ func (s *Session) readLoop() {
 				copy(frame, buf[:end])
 				// consume
 				buf = buf[end:]
+				if len(buf) == 0 {
+					buf = buf[:0]
+				}
+				if s.verifyChecksum() && !verifyFIXChecksum(frame) {
+					s.getLogger().Warn("invalid FIX checksum on inbound frame", "frame", string(frame))
+					continue
+				}
 				// dispatch SEQUENTIALLY to maintain exact message order (Phase 23 requirement)
 				// let codec parse and hand to processor
 				msg, err := s.getCodec().Parse(frame)
@@ -320,9 +359,8 @@ func findBodyLengthFrameEnd(buf []byte) int {
 
 	// Parse the numeric value
 	bodyLengthStr := string(buf[bodyLengthValStart:bodyLengthValEnd])
-	var bodyLength int
-	_, err := fmt.Sscanf(bodyLengthStr, "%d", &bodyLength)
-	if err != nil || bodyLength < 0 {
+	bodyLength, err := strconv.Atoi(bodyLengthStr)
+	if err != nil || bodyLength < 0 || bodyLength > maxFrameBufferSize {
 		return -1
 	}
 
@@ -351,4 +389,24 @@ func findBodyLengthFrameEnd(buf []byte) int {
 
 	// Return the index after the final SOH
 	return bodyEnd + 7 // "10=NNN\x01"
+}
+
+func verifyFIXChecksum(frame []byte) bool {
+	if len(frame) < 7 {
+		return false
+	}
+	// Trailing field is "10=NNN\x01" (7 bytes)
+	chkStart := len(frame) - 7
+	if !bytes.HasPrefix(frame[chkStart:], []byte("10=")) || frame[len(frame)-1] != 0x01 {
+		return false
+	}
+	expected, err := strconv.Atoi(string(frame[chkStart+3 : len(frame)-1]))
+	if err != nil {
+		return false
+	}
+	sum := 0
+	for _, b := range frame[:chkStart] {
+		sum += int(b)
+	}
+	return sum%256 == expected
 }

@@ -204,3 +204,10 @@ func TestBufferSizeVerification(t *testing.T) {
 
 	require.NoError(t, acc.Stop())
 }
+
+func TestAcceptor_StopIsIdempotent(t *testing.T) {
+	acc := network.NewAcceptor("127.0.0.1:0")
+	require.NoError(t, acc.Start(func(c *network.Conn) {}))
+	require.NoError(t, acc.Stop())
+	require.NoError(t, acc.Stop())
+}

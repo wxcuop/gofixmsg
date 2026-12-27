@@ -14,6 +14,7 @@ type Acceptor struct {
 	ln        net.Listener
 	TLSConfig *tls.Config
 	stopCh    chan struct{}
+	stopOnce  sync.Once
 	wg        sync.WaitGroup
 }
 
@@ -92,10 +93,12 @@ func (a *Acceptor) AddrString() string {
 
 // Stop gracefully stops the acceptor and waits for all goroutines to finish.
 func (a *Acceptor) Stop() error {
-	close(a.stopCh)
-	if a.ln != nil {
-		a.ln.Close()
-	}
+	a.stopOnce.Do(func() {
+		close(a.stopCh)
+		if a.ln != nil {
+			_ = a.ln.Close()
+		}
+	})
 	a.wg.Wait()
 	return nil
 }

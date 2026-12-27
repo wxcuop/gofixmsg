@@ -131,4 +131,9 @@ func (h *HeartbeatMonitor) Stop() {
 	}
 	h.mu.Unlock()
 	h.wg.Wait()
+	h.mu.Lock()
+	h.ctx = nil
+	h.cancel = nil
+	h.outstanding = false
+	h.mu.Unlock()
 }

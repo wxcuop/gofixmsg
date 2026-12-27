@@ -90,6 +90,7 @@ func (e *FixEngine) DetachSession() {
 	defer e.attachMu.Unlock()
 	if e.hbSender != nil {
 		e.hbSender.Stop()
+		e.hbSender = nil
 	}
 	if e.Monitor != nil {
 		e.Monitor.Stop()

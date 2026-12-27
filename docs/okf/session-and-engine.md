@@ -4,7 +4,7 @@ title: Session, Engine & Persistence
 description: FixEngine lifecycle, TCP session framing, admin message handlers, state machine, sequence management, and SQLite store.
 resource: engine/session
 tags: [engine, session, handler, statemachine, store, heartbeat]
-timestamp: 2026-12-27T05:04:04Z
+timestamp: 2026-12-27T05:09:05Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -15,7 +15,7 @@ status: active
 ## Session Framing (`engine/session`)
 
 - `Session` wraps a `net.Conn` with `readLoop`, `writeLoop`, and a buffered `sendCh` (`chan []byte`, capacity 128).
-- `findBodyLengthFrameEnd(buf)` frames inbound FIX messages using tag `8=` (`BeginString`), tag `9=` (`BodyLength`), exact byte count, and trailing `10=NNN\x01`.
+- `findBodyLengthFrameEnd(buf)` frames inbound FIX messages using tag `8=` (`BeginString`), tag `9=` (`BodyLength`, capped at 1 MiB), exact byte count, and trailing `10=NNN\x01`; `readLoop` resynchronizes past leading garbage, enforces a 1 MiB buffer cap, and optionally verifies checksums via `SetVerifyChecksum(true)`.
 - Complete frames are parsed via `Session.getCodec()` (injectable `fixmsg.Codec` via `SetCodec`, defaulting to `codec.New(nil)`) and dispatched sequentially on the `readLoop` goroutine to preserve message ordering.
 
 ## Engine & Lifecycle (`engine`)
@@ -23,7 +23,8 @@ status: active
 - `FixEngine` coordinates `Initiator`, `Session`, `Processor`, `state.StateMachine`, `store.Store`, `SeqManager`, `HeartbeatMonitor`, `heartbeat.Heartbeat`, `Application` callbacks (composed of `LifecycleHooks`, `AdminCallbacks`, `AppCallbacks`), `Config` (`*config.Manager` injected via `SetConfig`), and `scheduler.RuntimeScheduler`.
 - `SetupComponents(sm, st)` wires the processor, sequence manager, INI config (`heartbeat_interval`, `sender_comp_id`, `target_comp_id`, `ssl_*`), default admin handlers, and scheduler actions.
 - `AttachSession(s)` invokes `OnCreate`, starts `HeartbeatMonitor` and `hbSender`, wires `s.SetOnMessage` and `s.SetOnClose` (which detaches and optionally starts `startReconnectLoop`), and calls `s.Start()`.
-- `MultiSessionEngine` manages multiple concurrent acceptor sessions keyed by session ID.
+- `MultiSessionEngine` manages multiple concurrent acceptor sessions keyed by session ID, blocking each `handleNewConnection` on `<-s.Context().Done()` so `Acceptor` keeps the connection open for the full session lifetime.
+- `FixEngine.Close()` stops any active reconnect loop; `DetachSession` clears `hbSender` and `HeartbeatMonitor.Stop()` resets `ctx` so both restart cleanly on reconnect.
 
 ## Handlers, State, Store & Heartbeat
 

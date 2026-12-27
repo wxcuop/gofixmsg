@@ -281,6 +281,7 @@ func (e *FixEngine) stopReconnect() {
 }
 
 func (e *FixEngine) Close() error {
+	e.stopReconnect()
 	// stop heartbeat and monitor and session
 	e.DetachSession()
 	if e.Conn != nil {
