@@ -15,7 +15,9 @@
         <a href="../../../..">github.com</a>/<a href="../../..">wxcuop</a>/<a href="../..">gofixmsg</a>/<a href="..">engine</a>/session<span class="navbar-right">
           <a href="../../../../..">Root</a> | <a href="#pkg-index">Index</a></span>
       </nav>
-    <main><h2 id="pkg-overview">package session</h2>
+    <main>
+<h2 id="pkg-overview">package session</h2>
+
 <pre class="chroma"><span class="kn">import</span><span class="w"> </span><span class="s">&#34;github.com/wxcuop/gofixmsg/engine/session&#34;</span></pre>
 <h3 id="pkg-index">Index</h3>
 <ul>
@@ -28,6 +30,7 @@
           <li><a href="#NewSession">func NewSession(conn net.Conn, p ProcessorIface) *Session</a></li>
           <li><a href="#Session.Context">func (s *Session) Context() context.Context</a></li>
           <li><a href="#Session.Send">func (s *Session) Send(b []byte) (err error)</a></li>
+          <li><a href="#Session.SetCodec">func (s *Session) SetCodec(c fixmsg.Codec)</a></li>
           <li><a href="#Session.SetOnClose">func (s *Session) SetOnClose(fn func())</a></li>
           <li><a href="#Session.SetOnMessage">func (s *Session) SetOnMessage(fn func(*fixmsg.FixMessage))</a></li>
           <li><a href="#Session.Start">func (s *Session) Start()</a></li>
@@ -35,12 +38,15 @@
           </ul>
       </li>
   </ul><h3 id="pkg-types">Types</h3>
-  <h3 id="ProcessorIface">type ProcessorIface</h3>
+  
+  <h4 id="ProcessorIface">type ProcessorIface</h4>
+    
     <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">ProcessorIface</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span><span class="w">
 </span><span class="w">	</span><span id="ProcessorIface.Process"><span class="nf">Process</span></span><span class="p">(</span><span class="o">*</span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="w">
-</span><span class="w"></span><span class="p">}</span></pre>
+</span><span class="p">}</span></pre>
     <p>ProcessorIface is the minimal interface Session requires from a processor.
-<h3 id="Session">type Session</h3>
+<h4 id="Session">type Session</h4>
+    
     <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">Session</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
 </span><span class="w">	</span><span id="Session.Conn"><span class="nx">Conn</span></span><span class="w">      </span><a href="https://pkg.go.dev/net"><span class="nx">net</span></a><span class="p">.</span><a href="https://pkg.go.dev/net#Conn"><span class="nx">Conn</span></a><span class="w">
 </span><span class="w">	</span><span id="Session.Processor"><span class="nx">Processor</span></span><span class="w"> </span><a href="#ProcessorIface"><span class="nx">ProcessorIface</span></a><span class="w">
@@ -50,28 +56,41 @@
 </span><span class="w">	</span><span class="c1">// OnClose, if set, is called once when the session is closed (by Stop or error)</span><span class="w">
 </span><span class="w">	</span><span id="Session.OnClose"><span class="nx">OnClose</span></span><span class="w"> </span><span class="kd">func</span><span class="p">()</span><span class="w">
 </span><span class="w">
+</span><span class="w">	</span><span class="c1">// Codec parses inbound FIX frames; nil defaults to codec.New(nil).</span><span class="w">
+</span><span class="w">	</span><span id="Session.Codec"><span class="nx">Codec</span></span><span class="w"> </span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#Codec"><span class="nx">Codec</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// logger for session operations</span><span class="w">
 </span><span class="w">	</span><span id="Session.Logger"><span class="nx">Logger</span></span><span class="w"> </span><span class="o">*</span><a href="https://pkg.go.dev/log/slog"><span class="nx">slog</span></a><span class="p">.</span><a href="https://pkg.go.dev/log/slog#Logger"><span class="nx">Logger</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
-</span><span class="w"></span><span class="p">}</span></pre>
+</span><span class="p">}</span></pre>
     <p>Session manages the TCP connection, framing and dispatch to a Processor.
-<h4 id="NewSession">func NewSession</h4>
+<h5 id="NewSession">func NewSession</h5>
+  
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewSession</span><span class="p">(</span><span class="nx">conn</span><span class="w"> </span><a href="https://pkg.go.dev/net"><span class="nx">net</span></a><span class="p">.</span><a href="https://pkg.go.dev/net#Conn"><span class="nx">Conn</span></a><span class="p">,</span><span class="w"> </span><span class="nx">p</span><span class="w"> </span><a href="#ProcessorIface"><span class="nx">ProcessorIface</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="#Session"><span class="nx">Session</span></a></pre>
-  <h4 id="Session.Context">func (*Session) Context</h4>
+  <h5 id="Session.Context">func (*Session) Context</h5>
+  
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#Session"><span class="nx">Session</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Context</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/context"><span class="nx">context</span></a><span class="p">.</span><a href="https://pkg.go.dev/context#Context"><span class="nx">Context</span></a></pre>
   <p>Start begins the read and write loops and returns immediately.
 Context returns the session&apos;s context for use in monitoring and cancellation.
-<h4 id="Session.Send">func (*Session) Send</h4>
+<h5 id="Session.Send">func (*Session) Send</h5>
+  
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#Session"><span class="nx">Session</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Send</span><span class="p">(</span><span class="nx">b</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
   <p>Send enqueues a raw FIX frame (already with checksum) to the send queue.
-<h4 id="Session.SetOnClose">func (*Session) SetOnClose</h4>
+<h5 id="Session.SetCodec">func (*Session) SetCodec</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#Session"><span class="nx">Session</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetCodec</span><span class="p">(</span><span class="nx">c</span><span class="w"> </span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#Codec"><span class="nx">Codec</span></a><span class="p">)</span></pre>
+  <p>SetCodec configures the codec used to parse inbound frames.
+<h5 id="Session.SetOnClose">func (*Session) SetOnClose</h5>
+  
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#Session"><span class="nx">Session</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetOnClose</span><span class="p">(</span><span class="nx">fn</span><span class="w"> </span><span class="kd">func</span><span class="p">())</span></pre>
   <p>SetOnClose registers a callback to be invoked once when the session closes.
-<h4 id="Session.SetOnMessage">func (*Session) SetOnMessage</h4>
+<h5 id="Session.SetOnMessage">func (*Session) SetOnMessage</h5>
+  
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#Session"><span class="nx">Session</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetOnMessage</span><span class="p">(</span><span class="nx">fn</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="o">*</span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">))</span></pre>
-  <h4 id="Session.Start">func (*Session) Start</h4>
+  <h5 id="Session.Start">func (*Session) Start</h5>
+  
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#Session"><span class="nx">Session</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Start</span><span class="p">()</span></pre>
-  <h4 id="Session.Stop">func (*Session) Stop</h4>
+  <h5 id="Session.Stop">func (*Session) Stop</h5>
+  
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#Session"><span class="nx">Session</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Stop</span><span class="p">()</span></pre>
   <p>Stop signals shutdown and waits for goroutines to finish.
 </main>

@@ -15,19 +15,24 @@
         <a href="../../..">github.com</a>/<a href="../..">wxcuop</a>/<a href="..">gofixmsg</a>/crypt<span class="navbar-right">
           <a href="../../../..">Root</a> | <a href="#pkg-index">Index</a></span>
       </nav>
-    <main><h2 id="pkg-overview">package crypt</h2>
+    <main>
+<h2 id="pkg-overview">package crypt</h2>
+
 <pre class="chroma"><span class="kn">import</span><span class="w"> </span><span class="s">&#34;github.com/wxcuop/gofixmsg/crypt&#34;</span></pre>
 <h3 id="pkg-index">Index</h3>
 <ul>
   <li><a href="#DecryptString">func DecryptString(encoded, passphrase string) (string, error)</a></li>
   <li><a href="#EncryptString">func EncryptString(plain, passphrase string) (string, error)</a></li>
   </ul><h3 id="pkg-functions">Functions</h3>
-  <h3 id="DecryptString">func DecryptString</h3>
-    <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">DecryptString</span><span class="p">(</span><span class="nx">encoded</span><span class="p">,</span><span class="w"> </span><span class="nx">passphrase</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
-    <p>DecryptString expects base64(salt|nonce|ciphertext) and returns plaintext.
-<h3 id="EncryptString">func EncryptString</h3>
-    <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">EncryptString</span><span class="p">(</span><span class="nx">plain</span><span class="p">,</span><span class="w"> </span><span class="nx">passphrase</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
-    <p>EncryptString derives a key from passphrase and returns base64(salt|nonce|ciphertext).
+  
+  <h4 id="DecryptString">func DecryptString</h4>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">DecryptString</span><span class="p">(</span><span class="nx">encoded</span><span class="p">,</span><span class="w"> </span><span class="nx">passphrase</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>DecryptString expects base64(salt|nonce|ciphertext) and returns plaintext.
+<h4 id="EncryptString">func EncryptString</h4>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">EncryptString</span><span class="p">(</span><span class="nx">plain</span><span class="p">,</span><span class="w"> </span><span class="nx">passphrase</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>EncryptString derives a key from passphrase and returns base64(salt|nonce|ciphertext).
 </main>
     <hr>
     <footer>
