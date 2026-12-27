@@ -83,6 +83,7 @@ func (m *MultiSessionEngine) handleNewConnection(conn *network.Conn) {
 	st := m.StoreFactory(sessionID)
 
 	engine := NewFixEngine(nil)
+	engine.AcceptorMode = true
 	engine.SetApplication(m.App)
 	engine.SetSessionID(sessionID)
 	engine.SetupComponents(sm, st)

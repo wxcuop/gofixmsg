@@ -4,7 +4,7 @@ title: Session, Engine & Persistence
 description: FixEngine lifecycle, TCP session framing, admin message handlers, state machine, sequence management, and SQLite store.
 resource: engine/session
 tags: [engine, session, handler, statemachine, store, heartbeat]
-timestamp: 2026-12-27T05:14:51Z
+timestamp: 2026-12-27T05:24:29Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -20,7 +20,7 @@ status: active
 
 ## Engine & Lifecycle (`engine`)
 
-- `FixEngine` coordinates `Initiator`, `Session`, `Processor`, `state.StateMachine`, `store.Store`, `SeqManager`, `HeartbeatMonitor`, `heartbeat.Heartbeat`, `Application` callbacks (composed of `LifecycleHooks`, `AdminCallbacks`, `AppCallbacks`), `Config` (`*config.Manager` injected via `SetConfig`), and `scheduler.RuntimeScheduler`.
+- `FixEngine` coordinates `Initiator`, `Session`, `Processor`, `state.StateMachine`, `store.Store`, `SeqManager`, `HeartbeatMonitor`, `heartbeat.Heartbeat`, `Application` callbacks, `Config`, `Spec` (`SetSpec` wires `Session.SetCodec` and `ValidateMessage`), `EnforceSeqNum` (`CheckIncomingSeqNum` with automatic `ResendRequest` gap recovery), `AcceptorMode` (auto-Logon reply in `handleLogon`), and `scheduler.RuntimeScheduler`.
 - `SetupComponents(sm, st)` wires the processor, sequence manager, INI config (`heartbeat_interval`, `sender_comp_id`, `target_comp_id`, `ssl_*`), default admin handlers, and scheduler actions.
 - `AttachSession(s)` invokes `OnCreate`, starts `HeartbeatMonitor` and `hbSender`, wires `s.SetOnMessage` and `s.SetOnClose` (which detaches and optionally starts `startReconnectLoop`), and calls `s.Start()`.
 - `MultiSessionEngine` manages multiple concurrent acceptor sessions keyed by session ID, blocking each `handleNewConnection` on `<-s.Context().Done()` so `Acceptor` keeps the connection open for the full session lifetime.

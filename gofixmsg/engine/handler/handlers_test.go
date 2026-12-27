@@ -441,3 +441,26 @@ func TestProcessor_AdminCallsFromAdminAndBlocksOnReject(t *testing.T) {
 	assert.False(t, called, "handler must not run when FromAdmin rejects")
 	assert.Equal(t, hb, app.rejectedMsg)
 }
+
+func TestLogonHandler_AcceptorRepliesWithLogon(t *testing.T) {
+	mockStore := NewMockStore()
+	sm := state.NewStateMachine()
+	conn := &DummyConn{}
+	fe := &testEngine{SeqMgr: &testSeqMgr{}, conn: conn, sessionID: "acc-1"}
+
+	ctx := &HandlerContext{SM: sm, Store: mockStore, Engine: fe, AcceptorMode: true}
+	proc := NewProcessor()
+	RegisterDefaultHandlers(proc, ctx)
+
+	inLogon := NewLogonMessage("CL", "SV")
+	inLogon.Set(fixmsg.TagHeartBtInt, "30")
+	assert.NoError(t, proc.Process(inLogon))
+	assert.Equal(t, 1, len(conn.written), "acceptor should reply with Logon")
+
+	reply := fixmsg.NewFixMessage()
+	assert.NoError(t, reply.LoadFix(conn.written[0]))
+	mt, _ := reply.Get(fixmsg.TagMsgType)
+	hb, _ := reply.Get(fixmsg.TagHeartBtInt)
+	assert.Equal(t, "A", mt)
+	assert.Equal(t, "30", hb)
+}

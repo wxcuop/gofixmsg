@@ -8,6 +8,7 @@ import (
 	"github.com/wxcuop/gofixmsg/engine/handler"
 	"github.com/wxcuop/gofixmsg/engine/session"
 	"github.com/wxcuop/gofixmsg/fixmsg"
+	"github.com/wxcuop/gofixmsg/fixmsg/codec"
 	"github.com/wxcuop/gofixmsg/heartbeat"
 )
 
@@ -19,6 +20,9 @@ func (e *FixEngine) AttachSession(s *session.Session) error {
 	e.attachMu.Lock()
 	defer e.attachMu.Unlock()
 	e.Session = s
+	if e.Spec != nil {
+		s.SetCodec(codec.New(e.Spec))
+	}
 	if e.Logger != nil {
 		s.Logger = e.Logger
 	}

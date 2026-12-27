@@ -1,10 +1,15 @@
 package engine_test
 
 import (
+	"net"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
+
 	"github.com/wxcuop/gofixmsg/engine"
+	"github.com/wxcuop/gofixmsg/fixmsg"
+	"github.com/wxcuop/gofixmsg/state"
 	"github.com/wxcuop/gofixmsg/store"
 )
 
@@ -56,4 +61,75 @@ func TestSeqManager_Persistence(t *testing.T) {
 	m3 := engine.NewSeqManager(st, sid)
 	require.Equal(t, 101, m3.Outgoing())
 	require.Equal(t, 51, m3.Incoming())
+}
+
+type rejectRecorderApp struct {
+	engine.NoOpApplication
+	rejectedReason string
+}
+
+func (a *rejectRecorderApp) OnReject(_ *fixmsg.FixMessage, reason, _ string) {
+	a.rejectedReason = reason
+}
+
+func TestCheckIncomingSeqNum_MatchGapTooLowAndPossDup(t *testing.T) {
+	local, peer := net.Pipe()
+	defer local.Close()
+	defer peer.Close()
+
+	readCh := make(chan string, 4)
+	go func() {
+		buf := make([]byte, 4096)
+		for {
+			n, err := peer.Read(buf)
+			if err != nil {
+				return
+			}
+			readCh <- string(buf[:n])
+		}
+	}()
+
+	st := store.NewSQLiteStore()
+	require.NoError(t, st.Init(":memory:"))
+	defer st.Close()
+
+	app := &rejectRecorderApp{}
+	e := engine.NewFixEngine(nil)
+	e.Conn = local
+	e.SetApplication(app)
+	e.SetEnforceSeqNum(true)
+	e.SetupComponents(state.NewStateMachine(), st)
+
+	// 1. Exact match (expected 1)
+	m1 := fixmsg.NewFixMessageFromMap(map[int]string{fixmsg.TagMsgType: "0", fixmsg.TagMsgSeqNum: "1"})
+	require.NoError(t, e.HandleIncoming(m1))
+	require.Equal(t, 1, e.SeqMgr.Incoming())
+
+	// 2. Gap (expected 2, got 5) -> triggers ResendRequest (35=2, 7=2, 16=0)
+	mGap := fixmsg.NewFixMessageFromMap(map[int]string{fixmsg.TagMsgType: "0", fixmsg.TagMsgSeqNum: "5"})
+	err := e.HandleIncoming(mGap)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "sequence gap")
+	select {
+	case wire := <-readCh:
+		require.Contains(t, wire, "35=2\x01")
+		require.Contains(t, wire, "7=2\x01")
+		require.Contains(t, wire, "16=0\x01")
+	case <-time.After(time.Second):
+		t.Fatal("expected ResendRequest to be sent on sequence gap")
+	}
+
+	// 3. Too low without PossDupFlag -> rejected + OnReject called
+	mLow := fixmsg.NewFixMessageFromMap(map[int]string{fixmsg.TagMsgType: "0", fixmsg.TagMsgSeqNum: "1"})
+	err = e.HandleIncoming(mLow)
+	require.Error(t, err)
+	require.Contains(t, app.rejectedReason, "sequence too low")
+
+	// 4. Too low with PossDupFlag=Y -> tolerated
+	mDup := fixmsg.NewFixMessageFromMap(map[int]string{
+		fixmsg.TagMsgType:     "0",
+		fixmsg.TagMsgSeqNum:   "1",
+		fixmsg.TagPossDupFlag: "Y",
+	})
+	require.NoError(t, e.HandleIncoming(mDup))
 }

@@ -57,3 +57,17 @@ func NewSequenceResetMessage(sender, target string, newSeq int, gapFill bool) *f
 	m.SetLenAndChecksum()
 	return m
 }
+
+// NewResendRequestMessage creates a ResendRequest message (MsgType=2).
+func NewResendRequestMessage(sender, target string, beginSeq, endSeq int) *fixmsg.FixMessage {
+	m := fixmsg.NewFixMessageFromMap(map[int]string{
+		8:  "FIX.4.4",
+		35: "2",
+		49: sender,
+		56: target,
+		7:  strconv.Itoa(beginSeq),
+		16: strconv.Itoa(endSeq),
+	})
+	m.SetLenAndChecksum()
+	return m
+}

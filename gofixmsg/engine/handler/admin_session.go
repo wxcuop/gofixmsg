@@ -19,6 +19,20 @@ func handleLogon(ctx *HandlerContext, m *fixmsg.FixMessage) error {
 			ctx.Engine.GetLogger().Error("state machine error", "event", "logon_received", "error", err)
 		}
 	}
+	if ctx.AcceptorMode && ctx.Engine != nil {
+		sender, _ := m.Get(fixmsg.TagTargetCompID)
+		target, _ := m.Get(fixmsg.TagSenderCompID)
+		reply := NewLogonMessage(sender, target)
+		if hb, ok := m.Get(fixmsg.TagHeartBtInt); ok {
+			reply.Set(fixmsg.TagHeartBtInt, hb)
+		}
+		if rst, ok := m.Get(fixmsg.TagResetSeqNumFlag); ok {
+			reply.Set(fixmsg.TagResetSeqNumFlag, rst)
+		}
+		if err := ctx.Engine.SendMessage(reply); err != nil {
+			ctx.Engine.GetLogger().Error("failed to send acceptor logon reply", "error", err)
+		}
+	}
 	if ctx.Engine != nil && ctx.Engine.GetApp() != nil {
 		ctx.Engine.GetApp().OnLogon(ctx.Engine.GetSessionID())
 	}

@@ -13,6 +13,8 @@ import (
 	"github.com/wxcuop/gofixmsg/engine/handler"
 	"github.com/wxcuop/gofixmsg/engine/session"
 	"github.com/wxcuop/gofixmsg/fixmsg"
+	"github.com/wxcuop/gofixmsg/fixmsg/codec"
+	"github.com/wxcuop/gofixmsg/fixmsg/spec"
 	"github.com/wxcuop/gofixmsg/heartbeat"
 	"github.com/wxcuop/gofixmsg/network"
 	"github.com/wxcuop/gofixmsg/scheduler"
@@ -54,8 +56,36 @@ type FixEngine struct {
 	Logger *slog.Logger
 	// injected config manager (optional)
 	Config *config.Manager
+	// optional QuickFIX XML spec for codec & validation
+	Spec *spec.FixSpec
+	// EnforceSeqNum enables inbound MsgSeqNum validation and gap recovery
+	EnforceSeqNum bool
+	// AcceptorMode enables automatic Logon reply on inbound Logon
+	AcceptorMode bool
 	// scheduler for config-driven actions
 	Scheduler *scheduler.RuntimeScheduler
+}
+
+// SetEnforceSeqNum enables or disables inbound MsgSeqNum validation.
+func (e *FixEngine) SetEnforceSeqNum(v bool) {
+	e.EnforceSeqNum = v
+}
+
+// SetSpec configures the QuickFIX XML spec on the engine, processor, and session codec.
+func (e *FixEngine) SetSpec(s *spec.FixSpec) {
+	e.Spec = s
+	if e.Proc != nil {
+		e.Proc.SetSpec(s)
+		if s != nil {
+			e.Proc.SetValidateFunc(ValidateMessage)
+		}
+	}
+	e.attachMu.Lock()
+	sess := e.Session
+	e.attachMu.Unlock()
+	if sess != nil && s != nil {
+		sess.SetCodec(codec.New(s))
+	}
 }
 
 // SetConfig injects a config.Manager into the engine.
@@ -156,7 +186,11 @@ func (e *FixEngine) SetupComponents(sm *state.StateMachine, st store.Store) {
 		e.TargetCompID = "T"
 	}
 	e.heartbeatInterval = time.Duration(intervalSec) * time.Second
-	ctx := &handler.HandlerContext{SM: sm, Store: st, Engine: e}
+	if e.Spec != nil {
+		e.Proc.SetSpec(e.Spec)
+		e.Proc.SetValidateFunc(ValidateMessage)
+	}
+	ctx := &handler.HandlerContext{SM: sm, Store: st, Engine: e, AcceptorMode: e.AcceptorMode}
 	handler.RegisterDefaultHandlers(e.Proc, ctx)
 
 	// Initialize scheduler and wire actions
@@ -208,10 +242,63 @@ func (e *FixEngine) Close() error {
 	return nil
 }
 
+// CheckIncomingSeqNum validates inbound MsgSeqNum (tag 34), advances
+// SeqMgr.Incoming() on match, triggers ResendRequest on a gap, and rejects
+// lower-than-expected sequence numbers unless PossDupFlag=Y.
+func (e *FixEngine) CheckIncomingSeqNum(m *fixmsg.FixMessage) error {
+	if e.SeqMgr == nil {
+		return nil
+	}
+	mt, _ := m.Get(fixmsg.TagMsgType)
+	if mt == "4" {
+		if gf, _ := m.Get(fixmsg.TagGapFillFlag); gf != "Y" {
+			return nil
+		}
+	}
+	seqStr, ok := m.Get(fixmsg.TagMsgSeqNum)
+	if !ok || seqStr == "" {
+		return fmt.Errorf("missing MsgSeqNum (34)")
+	}
+	seq, err := strconv.Atoi(seqStr)
+	if err != nil || seq <= 0 {
+		return fmt.Errorf("invalid MsgSeqNum %q", seqStr)
+	}
+
+	expected := e.SeqMgr.Incoming() + 1
+	if seq == expected {
+		return e.SeqMgr.SetIncoming(seq)
+	}
+	if seq > expected {
+		sender, target := e.CompIDs()
+		if sender == "" {
+			sender = "S"
+		}
+		if target == "" {
+			target = "T"
+		}
+		rr := handler.NewResendRequestMessage(sender, target, expected, 0)
+		_ = e.SendMessage(rr)
+		return fmt.Errorf("sequence gap: expected %d, got %d", expected, seq)
+	}
+	if pd, _ := m.Get(fixmsg.TagPossDupFlag); pd == "Y" {
+		return nil
+	}
+	reason := fmt.Sprintf("sequence too low: expected %d, got %d", expected, seq)
+	if e.App != nil {
+		e.App.OnReject(m, reason, e.sessionID)
+	}
+	return fmt.Errorf("%s", reason)
+}
+
 // HandleIncoming processes an incoming FIX message using registered handlers.
 func (e *FixEngine) HandleIncoming(m *fixmsg.FixMessage) error {
 	if e.Proc == nil {
 		return fmt.Errorf("processor not configured")
+	}
+	if e.EnforceSeqNum {
+		if err := e.CheckIncomingSeqNum(m); err != nil {
+			return err
+		}
 	}
 	return e.Proc.Process(m)
 }
