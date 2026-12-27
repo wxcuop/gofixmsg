@@ -6,7 +6,9 @@ Claims are per-sprint files in [`in-flight/`](in-flight/README.md); this index i
 
 ## Active claims
 
-_None._
+| Sprint | Title | Owner | Status | Base | Expires | Order |
+| ---: | :--- | :--- | :--- | :--- | :--- | :--- |
+| 9 | [Move Go module to repo root, remove zz_archive, and add CHANGELOG](in-flight/9.md) | Develop | implementing | `e10448c` | 2027-01-03T00:26:00-05:00 |  |
 
 ## Parked claims
 
