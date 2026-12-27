@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/wxcuop/gofixmsg/engine/handler"
 	"github.com/wxcuop/gofixmsg/engine/session"
 	"github.com/wxcuop/gofixmsg/fixmsg"
 	"github.com/wxcuop/gofixmsg/heartbeat"
@@ -48,7 +49,7 @@ func (e *FixEngine) AttachSession(s *session.Session) error {
 			if target == "" {
 				target = "T"
 			}
-			hb := newHeartbeatMessage(sender, target)
+			hb := handler.NewHeartbeatMessage(sender, target)
 			if err := e.SendMessage(hb); err != nil {
 				e.Logger.Error("failed to send heartbeat", "error", err)
 			}

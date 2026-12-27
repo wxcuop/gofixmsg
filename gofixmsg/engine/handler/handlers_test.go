@@ -401,3 +401,43 @@ func TestLogoutHandler_NoPingPongWhenLogoutInProgress(t *testing.T) {
 	assert.Equal(t, 0, len(conn.written), "must not reply with Logout when already in LogoutInProgress")
 	assert.Equal(t, state.StateDisconnected, sm.State())
 }
+
+type adminRejectApp struct {
+	countingApp
+	rejectErr   error
+	fromAdminN  int
+	rejectedMsg *fixmsg.FixMessage
+}
+
+func (a *adminRejectApp) FromAdmin(m *fixmsg.FixMessage, _ string) error {
+	a.fromAdminN++
+	return a.rejectErr
+}
+
+func (a *adminRejectApp) OnReject(m *fixmsg.FixMessage, _ string, _ string) {
+	a.rejectedMsg = m
+}
+
+func TestProcessor_AdminCallsFromAdminAndBlocksOnReject(t *testing.T) {
+	app := &adminRejectApp{}
+	proc := NewProcessor()
+	proc.SetApplication(app)
+
+	called := false
+	proc.Register("0", func(m *fixmsg.FixMessage) error {
+		called = true
+		return nil
+	})
+
+	hb := NewHeartbeatMessage("S", "T")
+	assert.NoError(t, proc.Process(hb))
+	assert.Equal(t, 1, app.fromAdminN)
+	assert.True(t, called)
+
+	called = false
+	app.rejectErr = assert.AnError
+	assert.Error(t, proc.Process(hb))
+	assert.Equal(t, 2, app.fromAdminN)
+	assert.False(t, called, "handler must not run when FromAdmin rejects")
+	assert.Equal(t, hb, app.rejectedMsg)
+}

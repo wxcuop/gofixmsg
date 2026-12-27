@@ -4,7 +4,7 @@ title: Architecture Overview & Package Map
 description: Repository layout, Go module boundary, and package responsibilities in GoFixMsg.
 resource: architecture/overview
 tags: [architecture, packages, layout, gofixmsg]
-timestamp: 2026-12-27T05:12:01Z
+timestamp: 2026-12-27T05:14:51Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -32,7 +32,7 @@ status: active
 | `state` | `StateMachine` (`Disconnected` → `Connecting` → `AwaitingLogon` → `Active` → `LogoutInProgress` / `Reconnecting`) |
 | `store` | `Store` interface and `SQLiteStore` (`modernc.org/sqlite`) |
 | `heartbeat` | Periodic `Heartbeat` ticker |
-| `scheduler` | `RuntimeScheduler` (minute-level cron-like `[Scheduler]` actions) |
+| `scheduler` | `RuntimeScheduler` (0-dependency leaf package; minute-level `[Scheduler]` actions via `ConfigReader`) |
 | `config` | Thread-safe INI `Manager` (`gopkg.in/ini.v1`) with `ENC:` decryption |
 | `crypt` | PBKDF2 + AES-256-GCM string encryption (`EncryptString`/`DecryptString`) |
 | `idgen` | `ClOrdIDGenerator` (`NumericGenerator`, `YMDGenerator`) |

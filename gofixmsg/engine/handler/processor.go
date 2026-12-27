@@ -62,21 +62,23 @@ func (p *Processor) SetLogger(l *slog.Logger) {
 }
 
 func (p *Processor) Register(msgType string, fn func(*fixmsg.FixMessage) error) {
-	// automatically wrap non-admin handlers to call FromApp
+	// automatically wrap admin handlers with FromAdmin and non-admin handlers with FromApp/OnMessage
 	wrapped := func(m *fixmsg.FixMessage) error {
-		if !IsAdminMessageType(msgType) && p.app != nil {
+		if p.app != nil {
 			sessionID := ""
 			if p.getSessionIDFn != nil {
 				sessionID = p.getSessionIDFn()
 			}
-			if err := p.app.FromApp(m, sessionID); err != nil {
-				if p.app != nil {
-					p.app.OnReject(m, fmt.Sprintf("FromApp rejected: %v", err), sessionID)
+			if IsAdminMessageType(msgType) {
+				if err := p.app.FromAdmin(m, sessionID); err != nil {
+					p.app.OnReject(m, fmt.Sprintf("FromAdmin rejected: %v", err), sessionID)
+					return err
 				}
-				return err
-			}
-			// Call OnMessage after successful FromApp
-			if p.app != nil {
+			} else {
+				if err := p.app.FromApp(m, sessionID); err != nil {
+					p.app.OnReject(m, fmt.Sprintf("FromApp rejected: %v", err), sessionID)
+					return err
+				}
 				p.app.OnMessage(m, sessionID)
 			}
 		}

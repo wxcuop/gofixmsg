@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"math/rand"
 	"net"
 	"strconv"
 	"sync"
@@ -99,8 +98,9 @@ func (e *FixEngine) SetupComponents(sm *state.StateMachine, st store.Store) {
 		e.Proc = handler.NewProcessor()
 	}
 	e.Proc.SetLogger(e.Logger)
-	// set application on processor for FromApp callbacks
+	// set application and session ID callback on processor
 	e.Proc.SetApplication(e.App)
+	e.Proc.SetGetSessionIDFn(e.GetSessionID)
 	// create sequence manager with a session id derived from initiator address if present
 	sid := "default"
 	if e.Initiator != nil && e.Initiator.Addr != "" {
@@ -172,13 +172,6 @@ func (e *FixEngine) SetupComponents(sm *state.StateMachine, st store.Store) {
 	// Note: OnCreate callback should be called after session is attached, not here
 }
 
-// SetReconnectParams configures reconnect/backoff policy
-func (e *FixEngine) SetReconnectParams(initial, max time.Duration, enable bool) {
-	e.reconnectInitial = initial
-	e.reconnectMax = max
-	e.enableReconnect = enable
-}
-
 // SetApplication sets the application callback handler.
 func (e *FixEngine) SetApplication(app Application) {
 	if app != nil {
@@ -203,81 +196,6 @@ func (e *FixEngine) Connect() error {
 	// create session and attach
 	s := session.NewSession(c, e.Proc)
 	return e.AttachSession(s)
-}
-
-// startReconnectLoop attempts to re-establish a connection with exponential backoff.
-func (e *FixEngine) startReconnectLoop() {
-	// ensure only one reconnect loop runs
-	e.reconnectMu.Lock()
-	if e.reconnectCtx != nil {
-		e.reconnectMu.Unlock()
-		return
-	}
-	e.reconnectCtx, e.reconnectCancel = context.WithCancel(context.Background())
-	ctx := e.reconnectCtx
-	e.reconnectWG.Add(1)
-	e.reconnectMu.Unlock()
-	go func() {
-		defer e.reconnectWG.Done()
-		backoff := e.reconnectInitial
-		if backoff <= 0 {
-			backoff = 1 * time.Second
-		}
-		max := e.reconnectMax
-		if max <= 0 {
-			max = 30 * time.Second
-		}
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			default:
-			}
-			c, err := e.Initiator.Connect()
-			if err == nil {
-				// attach new session
-				e.Conn = c
-				s := session.NewSession(c, e.Proc)
-				if err := e.AttachSession(s); err != nil {
-					e.Logger.Error("failed to attach session after reconnect", "error", err)
-					c.Close()
-					// continue trying if attachment fails for some reason
-					continue
-				}
-				// stop reconnect loop
-				e.reconnectMu.Lock()
-				if e.reconnectCancel != nil {
-					e.reconnectCancel()
-				}
-				e.reconnectCtx = nil
-				e.reconnectCancel = nil
-				e.reconnectMu.Unlock()
-				return
-			}
-			// wait with jitter
-			j := time.Duration(rand.Int63n(int64(backoff/2 + 1)))
-			wait := backoff + j
-			select {
-			case <-time.After(wait):
-			case <-ctx.Done():
-				return
-			}
-			backoff *= 2
-			if backoff > max {
-				backoff = max
-			}
-		}
-	}()
-}
-
-func (e *FixEngine) stopReconnect() {
-	e.reconnectMu.Lock()
-	if e.reconnectCancel != nil {
-		e.reconnectCancel()
-	}
-	e.reconnectMu.Unlock()
-	// wait for goroutine to finish
-	e.reconnectWG.Wait()
 }
 
 func (e *FixEngine) Close() error {
@@ -334,14 +252,17 @@ func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error {
 		m.Set(fixmsg.TagSendingTime, time.Now().UTC().Format("20060102-15:04:05.000"))
 	}
 
-	// Call ToApp callback for non-admin messages (admin callbacks are called by handlers/callers)
+	// Call ToAdmin / ToApp callbacks
 	msgType, _ := m.Get(35)
-	if msgType != "" && !handler.IsAdminMessageType(msgType) {
-		if e.App != nil {
+	if msgType != "" && e.App != nil {
+		if handler.IsAdminMessageType(msgType) {
+			if err := e.App.ToAdmin(m, e.sessionID); err != nil {
+				e.App.OnReject(m, fmt.Sprintf("ToAdmin rejected: %v", err), e.sessionID)
+				return err
+			}
+		} else {
 			if err := e.App.ToApp(m, e.sessionID); err != nil {
-				if e.App != nil {
-					e.App.OnReject(m, fmt.Sprintf("ToApp rejected: %v", err), e.sessionID)
-				}
+				e.App.OnReject(m, fmt.Sprintf("ToApp rejected: %v", err), e.sessionID)
 				return err
 			}
 		}
@@ -424,36 +345,6 @@ func (e *FixEngine) StopSession() {
 	if sess != nil {
 		sess.Stop()
 	}
-}
-
-// Helper functions for creating FIX messages
-
-// newHeartbeatMessage creates a minimal FIX heartbeat message (MsgType=0).
-func newHeartbeatMessage(sender, target string) *fixmsg.FixMessage {
-	m := fixmsg.NewFixMessageFromMap(map[int]string{
-		8:  "FIX.4.4",
-		35: "0",
-		49: sender,
-		56: target,
-	})
-	m.SetLenAndChecksum()
-	return m
-}
-
-// newSequenceResetMessage creates a SequenceReset message (MsgType=4).
-func newSequenceResetMessage(sender, target string, newSeq int, gapFill bool) *fixmsg.FixMessage {
-	m := fixmsg.NewFixMessageFromMap(map[int]string{
-		8:  "FIX.4.4",
-		35: "4",
-		49: sender,
-		56: target,
-		36: strconv.Itoa(newSeq),
-	})
-	if gapFill {
-		m.Set(123, "Y")
-	}
-	m.SetLenAndChecksum()
-	return m
 }
 
 // wireSchedulerActions registers scheduler action handlers to engine methods

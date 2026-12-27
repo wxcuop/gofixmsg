@@ -258,3 +258,24 @@ func TestRuntimeScheduler_DeduplicatesAndRestarts(t *testing.T) {
 	sched.Start()
 	sched.Stop()
 }
+
+type fakeConfigReader struct {
+	val string
+}
+
+func (f fakeConfigReader) Get(section, key string) string {
+	if section == "Scheduler" && key == "schedules" {
+		return f.val
+	}
+	return ""
+}
+
+func TestRuntimeScheduler_LoadWithConfigReader(t *testing.T) {
+	sched := NewRuntimeScheduler()
+	err := sched.Load(fakeConfigReader{val: `[{"time":"09:30","action":"start"}]`})
+	assert.NoError(t, err)
+	tasks := sched.GetTasks()
+	assert.Len(t, tasks, 1)
+	assert.Equal(t, "09:30", tasks[0].Time)
+	assert.Equal(t, "start", tasks[0].Action)
+}

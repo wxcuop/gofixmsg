@@ -9,12 +9,6 @@ import (
 )
 
 func handleResendRequest(ctx *HandlerContext, m *fixmsg.FixMessage) error {
-	if ctx.Engine != nil && ctx.Engine.GetApp() != nil {
-		if err := ctx.Engine.GetApp().FromAdmin(m, ctx.Engine.GetSessionID()); err != nil {
-			ctx.Engine.GetApp().OnReject(m, fmt.Sprintf("FromAdmin rejected: %v", err), ctx.Engine.GetSessionID())
-			return err
-		}
-	}
 	b, _ := m.Get(7)
 	e, _ := m.Get(16)
 	if b == "" {
@@ -103,12 +97,6 @@ func sendGapFill(ctx *HandlerContext, beginStr, sender, target string, seq int, 
 }
 
 func handleSequenceReset(ctx *HandlerContext, m *fixmsg.FixMessage) error {
-	if ctx.Engine != nil && ctx.Engine.GetApp() != nil {
-		if err := ctx.Engine.GetApp().FromAdmin(m, ctx.Engine.GetSessionID()); err != nil {
-			ctx.Engine.GetApp().OnReject(m, fmt.Sprintf("FromAdmin rejected: %v", err), ctx.Engine.GetSessionID())
-			return err
-		}
-	}
 	v, _ := m.Get(36)
 	if v == "" {
 		return fmt.Errorf("SequenceReset missing NewSeqNo (36)")

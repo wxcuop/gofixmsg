@@ -5,9 +5,12 @@ import (
 	"log"
 	"sync"
 	"time"
-
-	"github.com/wxcuop/gofixmsg/config"
 )
+
+// ConfigReader provides read access to INI configuration sections.
+type ConfigReader interface {
+	Get(section, key string) string
+}
 
 // ScheduleTask represents a single scheduled task from config
 type ScheduleTask struct {
@@ -33,8 +36,11 @@ func NewRuntimeScheduler() *RuntimeScheduler {
 	}
 }
 
-// Load parses [Scheduler] schedules JSON from ConfigManager
-func (s *RuntimeScheduler) Load(mgr *config.Manager) error {
+// Load parses [Scheduler] schedules JSON from ConfigReader.
+func (s *RuntimeScheduler) Load(mgr ConfigReader) error {
+	if mgr == nil {
+		return nil
+	}
 	schedulesJSON := mgr.Get("Scheduler", "schedules")
 	if schedulesJSON == "" {
 		s.mu.Lock()
