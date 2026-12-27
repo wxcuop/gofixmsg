@@ -272,7 +272,7 @@ func (s *Session) Send(b []byte) (err error) {
 		return io.ErrClosedPipe
 	}
 	s.mu.Unlock()
-	
+
 	select {
 	case <-s.ctx.Done():
 		return io.ErrClosedPipe
@@ -283,7 +283,8 @@ func (s *Session) Send(b []byte) (err error) {
 
 // findBodyLengthFrameEnd implements robust FIX message framing using BodyLength (tag 9).
 // A complete FIX frame has this structure:
-//   8=<BeginString>\x019=<BodyLength>\x01...(BodyLength bytes)...10=<CheckSum>\x01
+//
+//	8=<BeginString>\x019=<BodyLength>\x01...(BodyLength bytes)...10=<CheckSum>\x01
 //
 // The function returns the byte index (exclusive) of the first complete frame, or -1 if incomplete.
 // It handles:
@@ -296,19 +297,19 @@ func findBodyLengthFrameEnd(buf []byte) int {
 	if len(buf) < 3 || !bytes.HasPrefix(buf, []byte("8=")) {
 		return -1
 	}
-	
+
 	// Step 2: Find the SOH after BeginString value (skip until first SOH)
 	beginStringEnd := bytes.IndexByte(buf, 0x01)
 	if beginStringEnd < 0 {
 		return -1
 	}
-	
+
 	// Step 3: Parse BodyLength (tag 9)
 	bodyLengthStart := beginStringEnd + 1
 	if bodyLengthStart+3 > len(buf) || !bytes.HasPrefix(buf[bodyLengthStart:], []byte("9=")) {
 		return -1
 	}
-	
+
 	// Step 4: Extract BodyLength value (digits between "9=" and next SOH)
 	bodyLengthValStart := bodyLengthStart + 2
 	bodyLengthValEnd := bytes.IndexByte(buf[bodyLengthValStart:], 0x01)
@@ -316,7 +317,7 @@ func findBodyLengthFrameEnd(buf []byte) int {
 		return -1
 	}
 	bodyLengthValEnd += bodyLengthValStart
-	
+
 	// Parse the numeric value
 	bodyLengthStr := string(buf[bodyLengthValStart:bodyLengthValEnd])
 	var bodyLength int
@@ -324,22 +325,22 @@ func findBodyLengthFrameEnd(buf []byte) int {
 	if err != nil || bodyLength < 0 {
 		return -1
 	}
-	
+
 	// Step 5: Calculate where the message body ends
 	// Body starts after the SOH that ends tag 9's value
 	bodyStart := bodyLengthValEnd + 1
 	bodyEnd := bodyStart + bodyLength
-	
+
 	// Step 6: Verify we have enough bytes for body + checksum tag "10=NNN\x01" (7 bytes minimum)
 	if len(buf) < bodyEnd+7 {
 		return -1
 	}
-	
+
 	// Step 7: Verify tag 10 is at the expected position (after BodyLength bytes)
 	if !bytes.HasPrefix(buf[bodyEnd:], []byte("10=")) {
 		return -1
 	}
-	
+
 	// Step 8: Verify checksum digits (at bodyEnd+3, bodyEnd+4, bodyEnd+5) and SOH (at bodyEnd+6)
 	if buf[bodyEnd+3] < '0' || buf[bodyEnd+3] > '9' ||
 		buf[bodyEnd+4] < '0' || buf[bodyEnd+4] > '9' ||
@@ -347,7 +348,7 @@ func findBodyLengthFrameEnd(buf []byte) int {
 		buf[bodyEnd+6] != 0x01 {
 		return -1
 	}
-	
+
 	// Return the index after the final SOH
 	return bodyEnd + 7 // "10=NNN\x01"
 }

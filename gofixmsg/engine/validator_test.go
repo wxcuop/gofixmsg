@@ -43,14 +43,14 @@ func TestValidateMessage_MandatoryFields(t *testing.T) {
 func TestValidateMessage_DictionaryHardening(t *testing.T) {
 	s := &spec.FixSpec{
 		Tags: map[int]*spec.FixTag{
-			11:  {Number: 11, Name: "ClOrdID", Type: "STRING"},
-			21:  {Number: 21, Name: "HandlInst", Type: "CHAR", Values: map[string]string{"1": "AUTO", "2": "MANUAL"}},
-			38:  {Number: 38, Name: "OrderQty", Type: "QTY"},
-			40:  {Number: 40, Name: "OrdType", Type: "CHAR", Values: map[string]string{"1": "MARKET", "2": "LIMIT"}},
-			44:  {Number: 44, Name: "Price", Type: "PRICE"},
-			54:  {Number: 54, Name: "Side", Type: "CHAR", Values: map[string]string{"1": "BUY", "2": "SELL"}},
-			55:  {Number: 55, Name: "Symbol", Type: "STRING"},
-			60:  {Number: 60, Name: "TransTime", Type: "UTCTIMESTAMP"},
+			11: {Number: 11, Name: "ClOrdID", Type: "STRING"},
+			21: {Number: 21, Name: "HandlInst", Type: "CHAR", Values: map[string]string{"1": "AUTO", "2": "MANUAL"}},
+			38: {Number: 38, Name: "OrderQty", Type: "QTY"},
+			40: {Number: 40, Name: "OrdType", Type: "CHAR", Values: map[string]string{"1": "MARKET", "2": "LIMIT"}},
+			44: {Number: 44, Name: "Price", Type: "PRICE"},
+			54: {Number: 54, Name: "Side", Type: "CHAR", Values: map[string]string{"1": "BUY", "2": "SELL"}},
+			55: {Number: 55, Name: "Symbol", Type: "STRING"},
+			60: {Number: 60, Name: "TransTime", Type: "UTCTIMESTAMP"},
 		},
 		MessagesByType: map[string]*spec.MessageSpec{
 			"D": {
@@ -88,14 +88,20 @@ func TestValidateMessage_DictionaryHardening(t *testing.T) {
 
 	// 1. Test missing required field per message type
 	msgMissing := fixmsg.NewFixMessage()
-	for k, v := range msg.FixFragment { if k != 11 { msgMissing.Set(k, v.(string)) } }
+	for k, v := range msg.FixFragment {
+		if k != 11 {
+			msgMissing.Set(k, v.(string))
+		}
+	}
 	err = ValidateMessage(msgMissing, s)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "missing required tag 11 for MsgType D")
 
 	// 2. Test invalid enum value
 	msgInvalidEnum := fixmsg.NewFixMessage()
-	for k, v := range msg.FixFragment { msgInvalidEnum.Set(k, v.(string)) }
+	for k, v := range msg.FixFragment {
+		msgInvalidEnum.Set(k, v.(string))
+	}
 	msgInvalidEnum.Set(54, "3") // Invalid side
 	err = ValidateMessage(msgInvalidEnum, s)
 	assert.Error(t, err)
@@ -103,7 +109,9 @@ func TestValidateMessage_DictionaryHardening(t *testing.T) {
 
 	// 3. Test invalid data type
 	msgInvalidType := fixmsg.NewFixMessage()
-	for k, v := range msg.FixFragment { msgInvalidType.Set(k, v.(string)) }
+	for k, v := range msg.FixFragment {
+		msgInvalidType.Set(k, v.(string))
+	}
 	msgInvalidType.Set(38, "abc") // Invalid QTY
 	err = ValidateMessage(msgInvalidType, s)
 	assert.Error(t, err)
@@ -124,7 +132,7 @@ func TestValidateMessage_RepeatingGroups(t *testing.T) {
 				MsgType: "D",
 				Groups: map[int]*spec.GroupSpec{
 					453: {
-						NumberTag: 453,
+						NumberTag:    453,
 						RequiredTags: map[int]struct{}{448: {}, 447: {}, 452: {}},
 					},
 				},
@@ -133,8 +141,15 @@ func TestValidateMessage_RepeatingGroups(t *testing.T) {
 	}
 
 	msg := fixmsg.NewFixMessage()
-	msg.Set(8, "FIX.4.4"); msg.Set(9, "10"); msg.Set(35, "D"); msg.Set(49, "S"); msg.Set(56, "T"); msg.Set(34, "1"); msg.Set(52, "20260228-12:00:00.000"); msg.Set(10, "123")
-	
+	msg.Set(8, "FIX.4.4")
+	msg.Set(9, "10")
+	msg.Set(35, "D")
+	msg.Set(49, "S")
+	msg.Set(56, "T")
+	msg.Set(34, "1")
+	msg.Set(52, "20260228-12:00:00.000")
+	msg.Set(10, "123")
+
 	group := fixmsg.NewRepeatingGroup(453)
 	m1 := group.Add()
 	m1.Set(448, "ID1")

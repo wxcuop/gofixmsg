@@ -51,7 +51,7 @@ func main() {
 	if v := mgr.Get("Session", "bind_address"); v != "" {
 		addr = v
 	}
-	
+
 	m := engine.NewMultiSessionEngine(addr)
 	m.SetApplication(&ExampleApp{})
 
@@ -64,7 +64,7 @@ func main() {
 	// 4. Wait for termination signal
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
-	
+
 	log.Printf("Acceptor is running. Press Ctrl+C to stop.")
 	<-sigCh
 

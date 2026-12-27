@@ -12,10 +12,10 @@ import (
 
 func main() {
 	var (
-		input      = flag.String("input", "", "FIX message (wire format with SOH as '|' or raw with actual SOH)")
-		file       = flag.String("file", "", "File containing FIX message")
+		input       = flag.String("input", "", "FIX message (wire format with SOH as '|' or raw with actual SOH)")
+		file        = flag.String("file", "", "File containing FIX message")
 		prettyPrint = flag.Bool("pretty", false, "Pretty-print output")
-		tagInfo    = flag.Bool("tags", false, "Show tag numbers and names")
+		tagInfo     = flag.Bool("tags", false, "Show tag numbers and names")
 	)
 	flag.Parse()
 

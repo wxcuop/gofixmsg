@@ -1,6 +1,7 @@
 package state
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -19,20 +20,20 @@ const (
 
 // Predefined events
 const (
-	EventConnect             = "connect"
-	EventConnected           = "connected"
-	EventClientAccepted      = "client_accepted"
-	EventLogonSent           = "logon_sent"
-	EventLogonReceived       = "logon_received"
-	EventLogonFailed         = "logon_failed"
-	EventLogout              = "logout"
-	EventLogoutComplete      = "logout_complete"
-	EventLogoutReceived      = "logout_received"
-	EventDisconnect          = "disconnect"
-	EventDisconnected        = "disconnected"
-	EventInitiateReconnect   = "initiate_reconnect"
-	EventReconnectFailedMax  = "reconnect_failed_max_retries"
-	EventGiveup              = "giveup"
+	EventConnect            = "connect"
+	EventConnected          = "connected"
+	EventClientAccepted     = "client_accepted"
+	EventLogonSent          = "logon_sent"
+	EventLogonReceived      = "logon_received"
+	EventLogonFailed        = "logon_failed"
+	EventLogout             = "logout"
+	EventLogoutComplete     = "logout_complete"
+	EventLogoutReceived     = "logout_received"
+	EventDisconnect         = "disconnect"
+	EventDisconnected       = "disconnected"
+	EventInitiateReconnect  = "initiate_reconnect"
+	EventReconnectFailedMax = "reconnect_failed_max_retries"
+	EventGiveup             = "giveup"
 )
 
 // StateMachine manages session state transitions.
@@ -157,7 +158,7 @@ func (s *StateMachine) OnEvent(event string) (string, error) {
 	if next != cur {
 		s.state = next
 		// log the transition at info level
-		s.logger.InfoContext(nil, "state transition",
+		s.logger.InfoContext(context.Background(), "state transition",
 			slog.String("from", cur),
 			slog.String("to", next),
 			slog.String("event", event))
@@ -172,7 +173,7 @@ func (s *StateMachine) OnEvent(event string) (string, error) {
 
 	// log undefined or no-op transition at debug level
 	if !transitionFound {
-		s.logger.DebugContext(nil, "undefined state transition",
+		s.logger.DebugContext(context.Background(), "undefined state transition",
 			slog.String("state", cur),
 			slog.String("event", event))
 		s.mu.Unlock()

@@ -171,9 +171,9 @@ func fieldTypeExample(fixSpec *spec.FixSpec) {
 	// In gofixmsg, like pyfixmsg, all fields are stored as strings internally
 	msg.Set(fixmsg.TagMsgType, "D")
 	msg.Set(fixmsg.TagSenderCompID, "TRADER")
-	msg.Set(38, "1000")        // OrderQty
-	msg.Set(44, "150.25")      // Price
-	msg.Set(54, "1")           // Side
+	msg.Set(38, "1000")   // OrderQty
+	msg.Set(44, "150.25") // Price
+	msg.Set(54, "1")      // Side
 
 	fmt.Printf("Field values and their Go types in storage:\n")
 	msgType, _ := msg.Get(fixmsg.TagMsgType)
@@ -215,16 +215,16 @@ func buildMessageExample(fixSpec *spec.FixSpec) {
 	order.Set(fixmsg.TagSendingTime, "20240301-12:00:00")
 
 	// Order details
-	order.Set(55, "AAPL")        // Symbol
-	order.Set(54, "1")           // Side (1=Buy)
-	order.Set(38, "1000")        // OrderQty
-	order.Set(40, "2")           // OrdType (2=Limit)
-	order.Set(44, "150.25")      // Price
-	order.Set(59, "0")           // TimeInForce (0=Day)
+	order.Set(55, "AAPL")   // Symbol
+	order.Set(54, "1")      // Side (1=Buy)
+	order.Set(38, "1000")   // OrderQty
+	order.Set(40, "2")      // OrdType (2=Limit)
+	order.Set(44, "150.25") // Price
+	order.Set(59, "0")      // TimeInForce (0=Day)
 
 	// Additional fields
-	order.Set(1, "ACCOUNT123")   // Account
-	order.Set(47, "A")           // PartyRole
+	order.Set(1, "ACCOUNT123") // Account
+	order.Set(47, "A")         // PartyRole
 
 	fmt.Printf("Created New Order Single message:\n")
 	fmt.Printf("  ClOrdID: %s\n", order.MustGet(fixmsg.TagClOrdID))
@@ -249,9 +249,9 @@ func buildMessageExample(fixSpec *spec.FixSpec) {
 	// Demonstrate bulk field update
 	fmt.Printf("\nUpdating multiple fields:\n")
 	updates := map[int]string{
-		54: "2",           // Change to Sell
-		44: "151.00",      // Update price
-		59: "1",           // Change TimeInForce
+		54: "2",      // Change to Sell
+		44: "151.00", // Update price
+		59: "1",      // Change TimeInForce
 	}
 	for tag, value := range updates {
 		order.Set(tag, value)

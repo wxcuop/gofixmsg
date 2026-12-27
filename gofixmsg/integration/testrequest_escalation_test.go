@@ -1,13 +1,14 @@
 package integration
 
 import (
-	"github.com/wxcuop/gofixmsg/engine/handler"
-	"github.com/wxcuop/gofixmsg/engine/session"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+
 	"github.com/wxcuop/gofixmsg/engine"
+	"github.com/wxcuop/gofixmsg/engine/handler"
+	"github.com/wxcuop/gofixmsg/engine/session"
 	"github.com/wxcuop/gofixmsg/fixmsg"
 	"github.com/wxcuop/gofixmsg/network"
 	"github.com/wxcuop/gofixmsg/state"

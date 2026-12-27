@@ -247,8 +247,13 @@ func checkFile(path string, fix bool) ([]diagnostic, bool) {
 
 	// IMP001: import group ordering
 	diags = append(diags, checkImports(fset, fileAST, path)...)
+	diags = append(diags, checkAST(fset, fileAST, path)...)
 
-	// AST checks: LOG001, LOG002, DEP001, SIZ002, ISP001, DIP001
+	return diags, fixed
+}
+
+func checkAST(fset *token.FileSet, fileAST *ast.File, path string) []diagnostic {
+	var diags []diagnostic
 	isLib := isLibraryFile(path)
 	isConfigPkg := strings.Contains(filepath.ToSlash(path), "config/") || strings.HasPrefix(filepath.ToSlash(path), "config/")
 	ast.Inspect(fileAST, func(n ast.Node) bool {
@@ -286,11 +291,21 @@ func checkFile(path string, fix bool) ([]diagnostic, bool) {
 			if !ok {
 				return true
 			}
+			line := fset.Position(sel.Pos()).Line
+			if sel.Sel.Name == "InfoContext" || sel.Sel.Name == "DebugContext" || sel.Sel.Name == "WarnContext" || sel.Sel.Name == "ErrorContext" {
+				if len(node.Args) > 0 {
+					if arg0, ok := node.Args[0].(*ast.Ident); ok && arg0.Name == "nil" {
+						diags = append(diags, diagnostic{
+							file: path, line: line, rule: "LOG002", sev: sevWarning,
+							message: fmt.Sprintf("nil context passed to %s", sel.Sel.Name),
+						})
+					}
+				}
+			}
 			ident, ok := sel.X.(*ast.Ident)
 			if !ok {
 				return true
 			}
-			line := fset.Position(sel.Pos()).Line
 			if isLib && ident.Name == "fmt" && (sel.Sel.Name == "Print" || sel.Sel.Name == "Printf" || sel.Sel.Name == "Println") {
 				diags = append(diags, diagnostic{
 					file: path, line: line, rule: "LOG001", sev: sevWarning,
@@ -309,21 +324,10 @@ func checkFile(path string, fix bool) ([]diagnostic, bool) {
 					message: "direct config.GetManager() call in library package (inject config instead)",
 				})
 			}
-			if strings.HasSuffix(sel.Sel.Name, "Context") && len(node.Args) > 0 {
-				if arg0, ok := node.Args[0].(*ast.Ident); ok && arg0.Name == "nil" {
-					if sel.Sel.Name == "InfoContext" || sel.Sel.Name == "DebugContext" || sel.Sel.Name == "WarnContext" || sel.Sel.Name == "ErrorContext" {
-						diags = append(diags, diagnostic{
-							file: path, line: line, rule: "LOG002", sev: sevWarning,
-							message: fmt.Sprintf("nil context passed to %s", sel.Sel.Name),
-						})
-					}
-				}
-			}
 		}
 		return true
 	})
-
-	return diags, fixed
+	return diags
 }
 
 func fixWhitespace(raw []byte) []byte {

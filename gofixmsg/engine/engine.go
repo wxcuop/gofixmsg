@@ -53,8 +53,15 @@ type FixEngine struct {
 	sessionID string
 	// logger for engine operations
 	Logger *slog.Logger
+	// injected config manager (optional)
+	Config *config.Manager
 	// scheduler for config-driven actions
 	Scheduler *scheduler.RuntimeScheduler
+}
+
+// SetConfig injects a config.Manager into the engine.
+func (e *FixEngine) SetConfig(mgr *config.Manager) {
+	e.Config = mgr
 }
 
 func (e *FixEngine) SessionSend(b []byte) error {
@@ -70,8 +77,6 @@ func (e *FixEngine) SessionSend(b []byte) error {
 }
 
 func NewFixEngine(init *network.Initiator) *FixEngine {
-	// seed random for jitter
-	rand.Seed(time.Now().UnixNano())
 	fe := &FixEngine{
 		Initiator: init,
 		Logger:    slog.Default(),
@@ -102,8 +107,8 @@ func (e *FixEngine) SetupComponents(sm *state.StateMachine, st store.Store) {
 		sid = e.Initiator.Addr
 	}
 	e.SeqMgr = NewSeqManager(st, sid)
-	// read heartbeat interval and comp ids from config manager if present
-	mgr := config.GetManager()
+	// read heartbeat interval and comp ids from injected config manager if present
+	mgr := e.Config
 	intervalSec := 30
 	if mgr != nil {
 		if v := mgr.Get("", "heartbeat_interval"); v != "" {
@@ -153,15 +158,15 @@ func (e *FixEngine) SetupComponents(sm *state.StateMachine, st store.Store) {
 	e.heartbeatInterval = time.Duration(intervalSec) * time.Second
 	ctx := &handler.HandlerContext{SM: sm, Store: st, Engine: e}
 	handler.RegisterDefaultHandlers(e.Proc, ctx)
-	
+
 	// Initialize scheduler and wire actions
 	e.Scheduler = scheduler.NewRuntimeScheduler()
 	e.wireSchedulerActions()
-	
+
 	// Load scheduler configuration
 	if mgr != nil {
 		if err := e.Scheduler.Load(mgr); err != nil {
-			fmt.Printf("warning: failed to load scheduler config: %v\n", err)
+			e.GetLogger().Warn("failed to load scheduler config", "error", err)
 		}
 	}
 	// Note: OnCreate callback should be called after session is attached, not here
@@ -348,7 +353,7 @@ func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error {
 	e.attachMu.Lock()
 	sess := e.Session
 	e.attachMu.Unlock()
-	
+
 	if sess != nil {
 		return sess.Send(b)
 	}
@@ -439,23 +444,23 @@ func (e *FixEngine) wireSchedulerActions() {
 	// start: Connect to FIX peer
 	e.Scheduler.RegisterAction("start", func() {
 		if err := e.Connect(); err != nil {
-			fmt.Printf("scheduler: error connecting: %v\n", err)
+			e.GetLogger().Error("scheduler: error connecting", "error", err)
 		}
 	})
 
 	// stop/logout: Logout and close connection
 	e.Scheduler.RegisterAction("stop/logout", func() {
 		if err := e.Close(); err != nil {
-			fmt.Printf("scheduler: error closing: %v\n", err)
+			e.GetLogger().Error("scheduler: error closing", "error", err)
 		}
 	})
 
 	// reset: Reset sequence numbers
 	e.Scheduler.RegisterAction("reset", func() {
 		if e.SeqMgr != nil {
-			e.SeqMgr.SetIncoming(1)
+			_ = e.SeqMgr.SetIncoming(1)
 			if err := e.SeqMgr.SetOutgoing(1); err != nil {
-				fmt.Printf("scheduler: error resetting sequence: %v\n", err)
+				e.GetLogger().Error("scheduler: error resetting sequence", "error", err)
 			}
 		}
 	})
@@ -463,13 +468,13 @@ func (e *FixEngine) wireSchedulerActions() {
 	// reset_start: Reset sequence and connect
 	e.Scheduler.RegisterAction("reset_start", func() {
 		if e.SeqMgr != nil {
-			e.SeqMgr.SetIncoming(1)
+			_ = e.SeqMgr.SetIncoming(1)
 			if err := e.SeqMgr.SetOutgoing(1); err != nil {
-				fmt.Printf("scheduler: error resetting sequence: %v\n", err)
+				e.GetLogger().Error("scheduler: error resetting sequence", "error", err)
 			}
 		}
 		if err := e.Connect(); err != nil {
-			fmt.Printf("scheduler: error connecting after reset: %v\n", err)
+			e.GetLogger().Error("scheduler: error connecting after reset", "error", err)
 		}
 	})
 }

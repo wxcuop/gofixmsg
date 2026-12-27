@@ -32,15 +32,15 @@ go run ./cmd/stylecheck
 Validate the OKF bundle from the repository root:
 
 ```bash
-go -C gofixmsg run ./cmd/okf lint
-go -C gofixmsg run ./cmd/okf index
+python3 tools/okf/okf.py lint
+python3 tools/okf/okf.py index
 ```
 
 ## 3. OKF Maintenance Rules
 
 - After editing any concept page in `docs/okf/`, bump its `timestamp:` and prepend a changelog entry (newest first) to `docs/okf/log.md`:
   ```bash
-  go -C gofixmsg run ./cmd/okf update <page.md> --log "Summary of update"
+  python3 tools/okf/okf.py update <page.md> --log "Summary of update"
   ```
 - Keep `docs/okf/log.md` under ~30 KB by rotating older entries to `docs/okf-archive/log-YYYY.md`.
 - Keep historical rewrite docs in `docs/archive/`.

@@ -247,7 +247,6 @@ func (tp *testProcessor) Process(m *fixmsg.FixMessage) error {
 	return tp.processFn(m)
 }
 
-
 // Phase 23: Sequential Processing Tests
 // These tests verify that messages are processed sequentially in exact order
 // and that the per-message goroutines have been removed from readLoop
@@ -478,17 +477,17 @@ func TestMultiMessageSequenceWithFrameSplits(t *testing.T) {
 	// Send 3 messages, each split at a different position
 	// Message 1: split in BeginString
 	msg1 := "8=FIX.4.2\x019=5\x0135=0\x0110=000\x01"
-	_, _ = w.Write([]byte(msg1[:8]))  // "8=FIX.4"
+	_, _ = w.Write([]byte(msg1[:8])) // "8=FIX.4"
 	time.Sleep(25 * time.Millisecond)
-	_, _ = w.Write([]byte(msg1[8:]))  // ".2\x019=5\x0135=0\x0110=000\x01"
+	_, _ = w.Write([]byte(msg1[8:])) // ".2\x019=5\x0135=0\x0110=000\x01"
 
 	time.Sleep(25 * time.Millisecond)
 
 	// Message 2: split in BodyLength
 	msg2 := "8=FIX.4.2\x019=5\x0135=1\x0110=001\x01"
-	_, _ = w.Write([]byte(msg2[:13]))  // "8=FIX.4.2\x019="
+	_, _ = w.Write([]byte(msg2[:13])) // "8=FIX.4.2\x019="
 	time.Sleep(25 * time.Millisecond)
-	_, _ = w.Write([]byte(msg2[13:]))  // "5\x0135=1\x0110=001\x01"
+	_, _ = w.Write([]byte(msg2[13:])) // "5\x0135=1\x0110=001\x01"
 
 	time.Sleep(25 * time.Millisecond)
 

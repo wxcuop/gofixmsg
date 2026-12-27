@@ -41,8 +41,9 @@ jobs:
 
       - name: Validate OKF knowledge bundle
         run: |
-          go -C gofixmsg run ./cmd/okf lint
-          go -C gofixmsg run ./cmd/okf index
+          python3 tools/okf/test_okf.py
+          python3 tools/okf/okf.py lint
+          python3 tools/okf/okf.py index
 
       - name: Validate in-flight sprint claims
         run: python3 tools/verify/check_claims.py

@@ -87,12 +87,12 @@ func createOrderExample() {
 	msg.Set(fixmsg.TagMsgSeqNum, "42")
 
 	// Order-specific fields
-	msg.Set(fixmsg.TagClOrdID, "ORDER-001")      // Client Order ID
-	msg.Set(fixmsg.TagSymbol, "AAPL")             // Stock symbol
-	msg.Set(fixmsg.TagSide, "1")                  // '1' = Buy
-	msg.Set(fixmsg.TagOrderQty, "1000")           // Quantity
-	msg.Set(fixmsg.TagPrice, "150.25")            // Price
-	msg.Set(fixmsg.TagOrdType, "2")               // '2' = Limit order
+	msg.Set(fixmsg.TagClOrdID, "ORDER-001")        // Client Order ID
+	msg.Set(fixmsg.TagSymbol, "AAPL")              // Stock symbol
+	msg.Set(fixmsg.TagSide, "1")                   // '1' = Buy
+	msg.Set(fixmsg.TagOrderQty, "1000")            // Quantity
+	msg.Set(fixmsg.TagPrice, "150.25")             // Price
+	msg.Set(fixmsg.TagOrdType, "2")                // '2' = Limit order
 	msg.Set(fixmsg.TagSendingTime, timestampNow()) // Current time
 
 	// Serialize

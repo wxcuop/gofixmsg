@@ -4,7 +4,7 @@ title: GoFixMsg OKF Knowledge Bundle Log
 description: Newest-first changelog tracking how and when the GoFixMsg OKF knowledge bundle evolves. Capped at ~30 KB; older entries rotate to docs/okf-archive/.
 resource: okf/log
 tags: [gofixmsg, changelog, log, okf]
-timestamp: 2026-12-27T04:54:13Z
+timestamp: 2026-12-27T05:01:24Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -13,6 +13,15 @@ status: active
 # GoFixMsg OKF Bundle Log
 
 This file tracks sequential updates to the [GoFixMsg OKF Knowledge Graph](./index.md).
+
+## 2026-12-27 — Updated `build-and-verification.md`
+- Sprint 1: switched OKF commands to python3 tools/okf/okf.py and reached 0-warning stylecheck --strict
+
+## 2026-12-27 — Updated `session-and-engine.md`
+- Sprint 1: decomposed Application sub-interfaces and injected FixEngine.Config
+
+## 2026-12-27 — Updated `architecture-overview.md`
+- Sprint 1: moved OKF CLI to tools/okf/okf.py and added Python tools/verify/ claim+lease scripts
 
 ## 2026-12-27 — Updated `architecture-overview.md`
 - Migrated and consolidated gofixmsg/doc/ into root docs/ and docs/archive/

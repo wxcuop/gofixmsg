@@ -76,12 +76,12 @@ type testSeqMgr struct {
 	out int
 }
 
-func (s *testSeqMgr) Incoming() int                           { return s.in }
-func (s *testSeqMgr) Outgoing() int                           { return s.out }
-func (s *testSeqMgr) SetIncoming(n int) error                 { s.in = n; return nil }
-func (s *testSeqMgr) SetOutgoing(n int) error                 { s.out = n; return nil }
-func (s *testSeqMgr) IncrementIncoming() (int, error)          { s.in++; return s.in, nil }
-func (s *testSeqMgr) IncrementOutgoing() (int, error)         { s.out++; return s.out, nil }
+func (s *testSeqMgr) Incoming() int                   { return s.in }
+func (s *testSeqMgr) Outgoing() int                   { return s.out }
+func (s *testSeqMgr) SetIncoming(n int) error         { s.in = n; return nil }
+func (s *testSeqMgr) SetOutgoing(n int) error         { s.out = n; return nil }
+func (s *testSeqMgr) IncrementIncoming() (int, error) { s.in++; return s.in, nil }
+func (s *testSeqMgr) IncrementOutgoing() (int, error) { s.out++; return s.out, nil }
 
 type testEngine struct {
 	SeqMgr    *testSeqMgr
@@ -162,14 +162,14 @@ func TestResendRequestHandler_Hardening(t *testing.T) {
 
 	// Construct incoming ResendRequest (seqs 1 to 4)
 	rrMsg := fixmsg.NewFixMessageFromMap(map[int]string{
-		8:   "FIX.4.4",
-		35:  "2",
-		49:  "SENDER", // the peer asking us
-		56:  "TARGET", // us
-		34:  "100",
-		52:  origTime,
-		7:   "1", // begin seq no
-		16:  "4", // end seq no
+		8:  "FIX.4.4",
+		35: "2",
+		49: "SENDER", // the peer asking us
+		56: "TARGET", // us
+		34: "100",
+		52: origTime,
+		7:  "1", // begin seq no
+		16: "4", // end seq no
 	})
 	rrMsg.SetLenAndChecksum()
 

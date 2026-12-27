@@ -2,15 +2,16 @@ package integration
 
 import (
 	"context"
-	"github.com/wxcuop/gofixmsg/engine/handler"
-	"github.com/wxcuop/gofixmsg/engine/session"
 	"fmt"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+
 	"github.com/wxcuop/gofixmsg/engine"
+	"github.com/wxcuop/gofixmsg/engine/handler"
+	"github.com/wxcuop/gofixmsg/engine/session"
 	"github.com/wxcuop/gofixmsg/fixmsg"
 	"github.com/wxcuop/gofixmsg/network"
 	"github.com/wxcuop/gofixmsg/state"
@@ -50,79 +51,7 @@ func testApplicationCallbacksImpl(t *testing.T) {
 	}
 
 	// Server-side acceptor handler
-	acc := network.NewAcceptor("127.0.0.1:0")
-	acceptorHandler := func(conn *network.Conn) {
-		proc := handler.NewProcessor()
-		server := &engine.FixEngine{}
-		server.Proc = proc
-
-		// Send Logon from acceptor to initiator
-		im := handler.NewLogonMessage("SV", "CL")
-		im.Set(34, "1")
-		im.Set(52, time.Now().UTC().Format("20060102-15:04:05.000"))
-		im.SetLenAndChecksum()
-		if b, err := im.ToWire(); err == nil {
-			conn.Write(b)
-			conn.Flush() // Must flush buffered writes
-		}
-
-		// Register handlers for incoming messages
-		proc.Register("A", func(m *fixmsg.FixMessage) error {
-			sender, _ := m.Get(56)
-			target, _ := m.Get(49)
-			out := handler.NewLogonMessage(sender, target)
-			out.Set(34, "2")
-			out.Set(52, time.Now().UTC().Format("20060102-15:04:05.000"))
-			out.SetLenAndChecksum()
-			_ = server.SendMessage(out)
-			return nil
-		})
-
-		// Register handler for app message (NewOrder - MsgType D)
-		proc.Register("D", func(m *fixmsg.FixMessage) error {
-			// Echo back an execution report
-			sender, _ := m.Get(56)
-			target, _ := m.Get(49)
-			execReport := fixmsg.NewFixMessageFromMap(map[int]string{
-				8:  "FIX.4.4",
-				35: "8", // ExecReport
-				49: sender,
-				56: target,
-				34: "3",
-				52: time.Now().UTC().Format("20060102-15:04:05.000"),
-			})
-			execReport.SetLenAndChecksum()
-			_ = server.SendMessage(execReport)
-			return nil
-		})
-
-		// Create session and setup server engine
-		done := make(chan struct{})
-		sess := session.NewSession(conn, proc)
-		sess.SetOnClose(func() {
-			close(done)
-		})
-		stServer := store.NewSQLiteStore()
-		_ = stServer.Init(":memory:")
-		defer stServer.Close()
-		server.SetupComponents(state.NewStateMachine(), stServer)
-		_ = server.AttachSession(sess)
-		
-		// Wait for session to close with a 5-second timeout
-		timeoutChan := time.After(5 * time.Second)
-		select {
-		case <-done:
-			// Session closed normally
-		case <-timeoutChan:
-			// Timeout waiting for session close, force cleanup
-			return
-		}
-		// give a bit of time for session to actually finish processing
-		time.Sleep(100 * time.Millisecond)
-	}
-
-	err := acc.Start(acceptorHandler)
-	require.NoError(t, err)
+	acc := startCallbackTestAcceptor(t)
 	defer acc.Stop()
 
 	// Client-side initiator
@@ -149,7 +78,7 @@ func testApplicationCallbacksImpl(t *testing.T) {
 
 	// Connect (this will call OnCreate)
 	require.NoError(t, engineClient.Connect())
-	
+
 	// Ensure cleanup happens with a timeout to prevent hanging
 	defer func() {
 		closeDone := make(chan struct{})
@@ -198,40 +127,7 @@ func testApplicationCallbacksImpl(t *testing.T) {
 	require.True(t, hasOnLogon, "OnLogon should be called")
 
 	// Send app message (NewOrder)
-	newOrder := fixmsg.NewFixMessageFromMap(map[int]string{
-		8:  "FIX.4.4",
-		35: "D", // NewOrderSingle
-		49: "CL",
-		56: "SV",
-		34: "2",
-		52: time.Now().UTC().Format("20060102-15:04:05.000"),
-	})
-	newOrder.SetLenAndChecksum()
-	testApp.mu.Lock()
-	callOrderBefore := *testApp.callOrder
-	testApp.mu.Unlock()
-	t.Logf("Sending NewOrder, callOrder before: %v", callOrderBefore)
-	require.NoError(t, engineClient.SendMessage(newOrder))
-	testApp.mu.Lock()
-	callOrderAfter := *testApp.callOrder
-	testApp.mu.Unlock()
-	t.Logf("Sent NewOrder, callOrder after: %v", callOrderAfter)
-
-	// Wait for response
-	time.Sleep(200 * time.Millisecond)
-
-	// Verify ToApp was called (for app message send)
-	testApp.mu.Lock()
-	hasToApp := hasCallback(*testApp.callOrder, "ToApp")
-	testApp.mu.Unlock()
-	require.True(t, hasToApp, "ToApp should be called")
-	
-	// Note: FromApp testing requires proper message reception which involves full TCP framing
-	// For now we verify that ToApp is called when sending app messages
-	testApp.mu.Lock()
-	finalCallOrder1 := *testApp.callOrder
-	testApp.mu.Unlock()
-	t.Logf("Final callOrder: %v", finalCallOrder1)
+	sendCallbackTestOrder(t, engineClient, testApp)
 
 	// Send Logout (call ToAdmin before SendMessage)
 	logout := handler.NewLogoutMessage("CL", "SV")
@@ -247,13 +143,17 @@ func testApplicationCallbacksImpl(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 
 	// Verify OnLogout callback was called
+	verifyCallbackSequence(t, testApp)
+}
+
+func verifyCallbackSequence(t *testing.T, testApp *testApplicationImpl) {
+	t.Helper()
 	testApp.mu.Lock()
 	hasOnLogout := hasCallback(*testApp.callOrder, "OnLogout")
 	callOrderFinal := *testApp.callOrder
 	testApp.mu.Unlock()
 	require.True(t, hasOnLogout, "OnLogout should be called")
 
-	// Check the order of callbacks makes sense
 	onCreateIdx := indexOf(callOrderFinal, "OnCreate")
 	logonIdx := indexOf(callOrderFinal, "OnLogon")
 	logoutIdx := indexOf(callOrderFinal, "OnLogout")
@@ -336,4 +236,91 @@ func indexOf(slice []string, val string) int {
 // Helper to check if a callback was called (checks prefix)
 func hasCallback(slice []string, prefix string) bool {
 	return indexOf(slice, prefix) >= 0
+}
+
+func startCallbackTestAcceptor(t *testing.T) *network.Acceptor {
+	t.Helper()
+	acc := network.NewAcceptor("127.0.0.1:0")
+	acceptorHandler := func(conn *network.Conn) {
+		proc := handler.NewProcessor()
+		server := &engine.FixEngine{}
+		server.Proc = proc
+
+		im := handler.NewLogonMessage("SV", "CL")
+		im.Set(34, "1")
+		im.Set(52, time.Now().UTC().Format("20060102-15:04:05.000"))
+		im.SetLenAndChecksum()
+		if b, err := im.ToWire(); err == nil {
+			conn.Write(b)
+			conn.Flush()
+		}
+
+		proc.Register("A", func(m *fixmsg.FixMessage) error {
+			sender, _ := m.Get(56)
+			target, _ := m.Get(49)
+			out := handler.NewLogonMessage(sender, target)
+			out.Set(34, "2")
+			out.Set(52, time.Now().UTC().Format("20060102-15:04:05.000"))
+			out.SetLenAndChecksum()
+			_ = server.SendMessage(out)
+			return nil
+		})
+
+		proc.Register("D", func(m *fixmsg.FixMessage) error {
+			sender, _ := m.Get(56)
+			target, _ := m.Get(49)
+			execReport := fixmsg.NewFixMessageFromMap(map[int]string{
+				8:  "FIX.4.4",
+				35: "8",
+				49: sender,
+				56: target,
+				34: "3",
+				52: time.Now().UTC().Format("20060102-15:04:05.000"),
+			})
+			execReport.SetLenAndChecksum()
+			_ = server.SendMessage(execReport)
+			return nil
+		})
+
+		done := make(chan struct{})
+		sess := session.NewSession(conn, proc)
+		sess.SetOnClose(func() {
+			close(done)
+		})
+		stServer := store.NewSQLiteStore()
+		_ = stServer.Init(":memory:")
+		defer stServer.Close()
+		server.SetupComponents(state.NewStateMachine(), stServer)
+		_ = server.AttachSession(sess)
+
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+
+	require.NoError(t, acc.Start(acceptorHandler))
+	return acc
+}
+
+func sendCallbackTestOrder(t *testing.T, engineClient *engine.FixEngine, testApp *testApplicationImpl) {
+	t.Helper()
+	newOrder := fixmsg.NewFixMessageFromMap(map[int]string{
+		8:  "FIX.4.4",
+		35: "D",
+		49: "CL",
+		56: "SV",
+		34: "2",
+		52: time.Now().UTC().Format("20060102-15:04:05.000"),
+	})
+	newOrder.SetLenAndChecksum()
+	require.NoError(t, engineClient.SendMessage(newOrder))
+	time.Sleep(200 * time.Millisecond)
+
+	testApp.mu.Lock()
+	hasToApp := hasCallback(*testApp.callOrder, "ToApp")
+	testApp.mu.Unlock()
+	require.True(t, hasToApp, "ToApp should be called")
 }

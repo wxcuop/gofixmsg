@@ -4,7 +4,7 @@ title: Build, Test & Verification
 description: Go build, vet, race-test, formatting, and OKF knowledge graph validation commands for GoFixMsg.
 resource: workflow/build-verification
 tags: [build, test, vet, gofmt, okf, verification]
-timestamp: 2026-12-27T04:49:01Z
+timestamp: 2026-12-27T05:01:24Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -25,22 +25,29 @@ gofmt -l .
 go run ./cmd/stylecheck
 ```
 
-## OKF Knowledge Graph CLI (`cmd/okf`)
+## OKF Knowledge Graph CLI (`tools/okf/okf.py`)
 
-Run from the repository root using `go -C gofixmsg run ./cmd/okf`:
+Run from the repository root:
 
 ```bash
 # Table of contents and ranked keyword search
-go -C gofixmsg run ./cmd/okf search --toc
-go -C gofixmsg run ./cmd/okf search <keywords>
+python3 tools/okf/okf.py search --toc
+python3 tools/okf/okf.py search <keywords>
 
 # Bundle status and validation
-go -C gofixmsg run ./cmd/okf status
-go -C gofixmsg run ./cmd/okf lint
-go -C gofixmsg run ./cmd/okf index
+python3 tools/okf/okf.py status
+python3 tools/okf/okf.py lint
+python3 tools/okf/okf.py index
 
 # Bump page timestamp and prepend to docs/okf/log.md (newest first)
-go -C gofixmsg run ./cmd/okf update <page.md> --log "Summary of update"
+python3 tools/okf/okf.py update <page.md> --log "Summary of update"
+```
+
+## Claims & FIFO Landing Lease (`tools/verify/`)
+
+```bash
+python3 tools/verify/check_claims.py --write-index
+python3 tools/verify/check_claims.py
 ```
 
 ## Related Concepts

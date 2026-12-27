@@ -14,16 +14,16 @@ This skill provides the workflow for traversing and maintaining the structured k
 
 1. **Always start at [`docs/okf/index.md`](../../../docs/okf/index.md).**
 2. Follow relative markdown links from `index.md` to the specific domain concept page you need.
-3. **Ranked Search & Table of Contents**: Before falling back to raw `grep` across legacy docs, use `go -C gofixmsg run ./cmd/okf`:
+3. **Ranked Search & Table of Contents**: Before falling back to raw `grep` across legacy docs, use `tools/okf/okf.py`:
    ```bash
    # Ranked keyword search across title (5x), tags/resource (4x), description (3x), headings (2x), body (1x)
-   go -C gofixmsg run ./cmd/okf search <keywords>
+   python3 tools/okf/okf.py search <keywords>
 
    # Print full Table of Contents with summaries and tags
-   go -C gofixmsg run ./cmd/okf search --toc
+   python3 tools/okf/okf.py search --toc
 
    # Check bundle status and page timestamps
-   go -C gofixmsg run ./cmd/okf status
+   python3 tools/okf/okf.py status
    ```
 
 ## 2. Adding or Updating an OKF Concept Node
@@ -37,7 +37,7 @@ title: Concise Concept Title
 description: One-sentence summary of the architectural rule or subsystem.
 resource: category/slug
 tags: [tag1, tag2, tag3]
-timestamp: 2026-12-27T04:44:52Z
+timestamp: 2026-12-27T05:00:44Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -49,7 +49,7 @@ status: active
 - Include a `## Related Concepts` section at the bottom of each concept file with relative links back to `[Root Index](./index.md)` and related peer nodes.
 - After editing a concept page, bump its timestamp and prepend a changelog entry (newest first) to [`docs/okf/log.md`](../../../docs/okf/log.md):
   ```bash
-  go -C gofixmsg run ./cmd/okf update <page.md> --log "Describe the architectural update"
+  python3 tools/okf/okf.py update <page.md> --log "Describe the architectural update"
   ```
 
 ## 3. Validating the OKF Bundle
@@ -57,8 +57,8 @@ status: active
 After creating or editing any file in `docs/okf/`, always run:
 
 ```bash
-go -C gofixmsg run ./cmd/okf lint
-go -C gofixmsg run ./cmd/okf index
+python3 tools/okf/okf.py lint
+python3 tools/okf/okf.py index
 ```
 
 Ensure both report `[PASS]` / `[OK]` with `0` broken links, valid YAML frontmatter, and 100% reachability from `index.md`.

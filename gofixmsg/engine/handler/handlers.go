@@ -8,18 +8,33 @@ import (
 	"github.com/wxcuop/gofixmsg/store"
 )
 
-// Application defines callbacks for FIX session lifecycle and message events.
-// This is copied here to avoid circular imports between engine and handler packages.
-type Application interface {
+// LifecycleHooks defines session lifecycle callbacks.
+type LifecycleHooks interface {
 	OnCreate(sessionID string)
 	OnLogon(sessionID string)
 	OnLogout(sessionID string)
+}
+
+// AdminCallbacks defines admin-level message callbacks.
+type AdminCallbacks interface {
 	ToAdmin(msg *fixmsg.FixMessage, sessionID string) error
 	FromAdmin(msg *fixmsg.FixMessage, sessionID string) error
+}
+
+// AppCallbacks defines application-level message and rejection callbacks.
+type AppCallbacks interface {
 	ToApp(msg *fixmsg.FixMessage, sessionID string) error
 	FromApp(msg *fixmsg.FixMessage, sessionID string) error
 	OnMessage(msg *fixmsg.FixMessage, sessionID string)
 	OnReject(msg *fixmsg.FixMessage, reason string, sessionID string)
+}
+
+// Application defines callbacks for FIX session lifecycle and message events.
+// This is copied here to avoid circular imports between engine and handler packages.
+type Application interface {
+	LifecycleHooks
+	AdminCallbacks
+	AppCallbacks
 }
 
 // EngineI defines the interface for engine operations that handlers need.

@@ -223,17 +223,17 @@ func buildGroupSpec(numberTag int, g xmlGroup, compMap map[string]*xmlComponent,
 		Tags:         make(map[int]struct{}),
 		NestedGroups: make(map[int]*GroupSpec),
 	}
-	
+
 	// Expanding group is slightly different as it has its own scope for fields
 	populateGroupSpec(gs, g.Fields, g.Groups, g.Comps, compMap, nameToNum)
-	
+
 	return gs
 }
 
 func populateGroupSpec(gs *GroupSpec, fields []xmlFieldRef, groups []xmlGroup, comps []xmlCompRef, compMap map[string]*xmlComponent, nameToNum map[string]int) {
 	// The first field in the XML defines the FirstTag
 	firstSet := false
-	
+
 	for _, f := range fields {
 		if num, ok := nameToNum[f.Name]; ok {
 			gs.Tags[num] = struct{}{}

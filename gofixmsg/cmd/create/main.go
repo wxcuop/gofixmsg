@@ -13,14 +13,14 @@ import (
 
 func main() {
 	var (
-		msgType    = flag.String("type", "", "Message type (e.g., D=NewOrderSingle, A=Logon)")
-		sender     = flag.String("sender", "SENDER", "Sender CompID")
-		target     = flag.String("target", "TARGET", "Target CompID")
-		seqNum     = flag.Int("seq", 1, "Message sequence number")
-		fields     = flag.String("fields", "", "Additional fields as tag=value,tag=value...")
+		msgType     = flag.String("type", "", "Message type (e.g., D=NewOrderSingle, A=Logon)")
+		sender      = flag.String("sender", "SENDER", "Sender CompID")
+		target      = flag.String("target", "TARGET", "Target CompID")
+		seqNum      = flag.Int("seq", 1, "Message sequence number")
+		fields      = flag.String("fields", "", "Additional fields as tag=value,tag=value...")
 		prettyPrint = flag.Bool("pretty", false, "Pretty-print the output")
-		output     = flag.String("output", "", "Write to file (if empty, write to stdout)")
-		ascii      = flag.Bool("ascii", false, "Output with | instead of SOH for readability")
+		output      = flag.String("output", "", "Write to file (if empty, write to stdout)")
+		ascii       = flag.Bool("ascii", false, "Output with | instead of SOH for readability")
 	)
 	flag.Parse()
 

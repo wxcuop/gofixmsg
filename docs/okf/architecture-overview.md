@@ -4,7 +4,7 @@ title: Architecture Overview & Package Map
 description: Repository layout, Go module boundary, and package responsibilities in GoFixMsg.
 resource: architecture/overview
 tags: [architecture, packages, layout, gofixmsg]
-timestamp: 2026-12-27T04:54:13Z
+timestamp: 2026-12-27T05:01:24Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -36,8 +36,14 @@ status: active
 | `config` | Thread-safe INI `Manager` (`gopkg.in/ini.v1`) with `ENC:` decryption |
 | `crypt` | PBKDF2 + AES-256-GCM string encryption (`EncryptString`/`DecryptString`) |
 | `idgen` | `ClOrdIDGenerator` (`NumericGenerator`, `YMDGenerator`) |
-| `cmd/okf` | Pure Go OKF v0.2 knowledge graph CLI |
+| `cmd/stylecheck` | Pure Go AST/text style checker |
 | `cmd/create`, `cmd/parse`, `cmd/query` | CLI utilities |
+
+## Python Tooling (`tools/`)
+
+- `tools/okf/okf.py` — Portable OKF v0.2 knowledge graph CLI (`lint`, `index`, `search`, `status`, `update`, `setup`)
+- `tools/verify/check_claims.py` — In-flight sprint claim validator & `IN-FLIGHT.md` generator
+- `tools/verify/landing_lease.py` — FIFO landing queue & fenced fast-forward lease
 
 ## Related Concepts
 

@@ -34,9 +34,9 @@ type MultiSessionEngine struct {
 // NewMultiSessionEngine creates a new multi-session engine for the given address.
 func NewMultiSessionEngine(addr string) *MultiSessionEngine {
 	return &MultiSessionEngine{
-		sessions:   make(map[string]*FixEngine),
-		Acceptor:   network.NewAcceptor(addr),
-		App:        &NoOpApplication{},
+		sessions:            make(map[string]*FixEngine),
+		Acceptor:            network.NewAcceptor(addr),
+		App:                 &NoOpApplication{},
 		StateMachineFactory: NewDefaultStateMachine,
 		StoreFactory:        NewDefaultStore,
 	}

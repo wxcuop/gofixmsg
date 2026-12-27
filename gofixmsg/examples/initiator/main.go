@@ -42,11 +42,11 @@ func main() {
 	if v := mgr.Get("Session", "address"); v != "" {
 		addr = v
 	}
-	
+
 	init := network.NewInitiator(addr)
 	fe := engine.NewFixEngine(init)
 	fe.SetApplication(&ExampleApp{})
-	
+
 	// Enable automatic reconnect
 	fe.SetReconnectParams(2*time.Second, 30*time.Second, true)
 
@@ -62,7 +62,7 @@ func main() {
 	// 5. Wait for termination signal
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
-	
+
 	log.Printf("Initiator is running. Press Ctrl+C to stop.")
 	<-sigCh
 

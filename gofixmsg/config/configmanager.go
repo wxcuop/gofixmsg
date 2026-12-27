@@ -5,8 +5,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/wxcuop/gofixmsg/crypt"
 	"gopkg.in/ini.v1"
+
+	"github.com/wxcuop/gofixmsg/crypt"
 )
 
 // Manager is a thread-safe singleton for reading INI config files.

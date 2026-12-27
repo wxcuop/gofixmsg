@@ -163,8 +163,8 @@ Key coding rules:
   `idgen/contract_test.go`.
   And from the repository root:
   ```bash
-  go -C gofixmsg run ./cmd/okf lint
-  go -C gofixmsg run ./cmd/okf index
+  python3 tools/okf/okf.py lint
+  python3 tools/okf/okf.py index
   ```
 
 ---
@@ -176,9 +176,9 @@ Key coding rules:
   concept page(s), bump the timestamp and prepend a newest-first entry to
   `docs/okf/log.md`, and validate:
   ```bash
-  go -C gofixmsg run ./cmd/okf update <page.md> --log "Summary of update"
-  go -C gofixmsg run ./cmd/okf lint
-  go -C gofixmsg run ./cmd/okf index
+  python3 tools/okf/okf.py update <page.md> --log "Summary of update"
+  python3 tools/okf/okf.py lint
+  python3 tools/okf/okf.py index
   ```
 - Keep `docs/okf/log.md` under ~30 KB by rotating older entries to
   `docs/okf-archive/log-YYYY.md`.
