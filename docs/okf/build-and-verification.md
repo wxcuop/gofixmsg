@@ -4,7 +4,7 @@ title: Build, Test & Verification
 description: Go build, vet, race-test, formatting, and OKF knowledge graph validation commands for GoFixMsg.
 resource: workflow/build-verification
 tags: [build, test, vet, gofmt, okf, verification]
-timestamp: 2026-12-27T05:01:24Z
+timestamp: 2026-12-27T05:05:58Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -49,6 +49,8 @@ python3 tools/okf/okf.py update <page.md> --log "Summary of update"
 python3 tools/verify/check_claims.py --write-index
 python3 tools/verify/check_claims.py
 ```
+
+CI (`.github/workflows/go-tests.yml`) runs `go vet ./...`, `go run ./cmd/stylecheck --strict`, `okf.py lint`/`index`, `check_claims.py --range`, `golangci-lint`, and `go test -race`.
 
 ## Related Concepts
 
