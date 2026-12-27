@@ -6,7 +6,9 @@ Claims are per-sprint files in [`in-flight/`](in-flight/README.md); this index i
 
 ## Active claims
 
-_None._
+| Sprint | Title | Owner | Status | Base | Expires | Order |
+| ---: | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | [Resolve SOLID and stylecheck warnings across gofixmsg](in-flight/1.md) | Develop | implementing | `2f8162a` | 2027-01-02T23:58:00-05:00 |  |
 
 ## Parked claims
 
