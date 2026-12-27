@@ -1321,6 +1321,6 @@ func main() {
 ## See Also
 
 - [Examples Directory](./examples/)
-- [Migration from Python](./doc/migration.md)
-- [API Parity with Python](./doc/API_PARITY.md)
+- [Migration from Python](../docs/migration.md)
+- [API Parity with Python](../docs/API_PARITY.md)
 - [QuickFIX Specifications](https://github.com/quickfix/quickfix/tree/master/spec)

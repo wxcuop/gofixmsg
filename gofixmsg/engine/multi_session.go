@@ -173,9 +173,11 @@ func NewDefaultStateMachine(sessionID string) *state.StateMachine {
 	return state.NewStateMachine()
 }
 
-// NewDefaultStore creates a new message store for a session.
+// NewDefaultStore creates and initializes an in-memory SQLite message store for a session.
 func NewDefaultStore(sessionID string) store.Store {
-	return store.NewSQLiteStore()
+	st := store.NewSQLiteStore()
+	_ = st.Init(":memory:")
+	return st
 }
 
 // BroadcastMessage sends a message to all active sessions (for admin messages).

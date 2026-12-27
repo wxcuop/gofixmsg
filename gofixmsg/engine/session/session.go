@@ -36,6 +36,8 @@ type Session struct {
 	OnClose func()
 	// internal flag to ensure OnClose is called only once
 	onCloseCalled bool
+	// Codec parses inbound FIX frames; nil defaults to codec.New(nil).
+	Codec fixmsg.Codec
 	// logger for session operations
 	Logger *slog.Logger
 }
@@ -45,6 +47,23 @@ func (s *Session) getLogger() *slog.Logger {
 		return slog.Default()
 	}
 	return s.Logger
+}
+
+// SetCodec configures the codec used to parse inbound frames.
+func (s *Session) SetCodec(c fixmsg.Codec) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.Codec = c
+}
+
+func (s *Session) getCodec() fixmsg.Codec {
+	s.mu.Lock()
+	c := s.Codec
+	s.mu.Unlock()
+	if c != nil {
+		return c
+	}
+	return codec.New(nil)
 }
 
 func (s *Session) SetOnMessage(fn func(*fixmsg.FixMessage)) {
@@ -180,7 +199,7 @@ func (s *Session) readLoop() {
 				buf = buf[end:]
 				// dispatch SEQUENTIALLY to maintain exact message order (Phase 23 requirement)
 				// let codec parse and hand to processor
-				msg, err := codec.New(nil).Parse(frame)
+				msg, err := s.getCodec().Parse(frame)
 				if err != nil {
 					s.getLogger().Error("failed to parse inbound frame", "error", err, "frame", string(frame))
 					continue

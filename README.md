@@ -68,8 +68,10 @@ See `examples/` for complete initiator and acceptor applications demonstrating:
 
 ## Documentation
 
-- [Architecture & Design](gofixmsg/doc/plan.md) - High-level system design
-- [FIX Protocol Spec Integration](gofixmsg/doc/spec/) - QuickFIX XML spec handling
+- [Architecture Overview](docs/ARCHITECTURE.md) - High-level system design
+- [OKF Knowledge Graph](docs/okf/index.md) - Structured architecture & workflow graph
+- [Coding Style](docs/coding-style.md) - Go style, concurrency, and SOLID conventions
+- [Migration Guide](docs/migration.md) - Python-to-Go migration guide
 
 ## License
 

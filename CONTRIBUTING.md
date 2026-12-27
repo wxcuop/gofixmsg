@@ -111,7 +111,7 @@ func (h *CustomHandler) Handle(msg *fixmsg.FixMessage) error {
 
 ## Questions?
 
-- Check the [documentation](gofixmsg/doc/)
+- Check the [documentation](docs/) and [coding style](docs/coding-style.md)
 - Review [integration tests](integration/) for usage examples
 - Look at the [examples](examples/) for sample applications
 

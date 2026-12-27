@@ -3,18 +3,26 @@ package engine
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
 	"github.com/wxcuop/gofixmsg/fixmsg"
 )
 
+type heartbeatEngine interface {
+	SendMessage(*fixmsg.FixMessage) error
+	StopSession()
+	CompIDs() (sender, target string)
+	GetLogger() *slog.Logger
+}
+
 // HeartbeatMonitor monitors inbound traffic and sends TestRequest when peer misses heartbeats.
 type HeartbeatMonitor struct {
 	mu             sync.Mutex
 	Interval       time.Duration
 	TestReqTimeout time.Duration
-	engine         *FixEngine
+	engine         heartbeatEngine
 	lastSeen       time.Time
 	testSent       time.Time
 	outstanding    bool
@@ -23,7 +31,7 @@ type HeartbeatMonitor struct {
 	wg             sync.WaitGroup
 }
 
-func NewHeartbeatMonitor(e *FixEngine, interval, testReqTimeout time.Duration) *HeartbeatMonitor {
+func NewHeartbeatMonitor(e heartbeatEngine, interval, testReqTimeout time.Duration) *HeartbeatMonitor {
 	if interval <= 0 {
 		interval = 30 * time.Second
 	}
@@ -72,11 +80,12 @@ func (h *HeartbeatMonitor) Start(ctx context.Context) {
 						sender := "S"
 						target := "T"
 						if h.engine != nil {
-							if h.engine.SenderCompID != "" {
-								sender = h.engine.SenderCompID
+							s, t := h.engine.CompIDs()
+							if s != "" {
+								sender = s
 							}
-							if h.engine.TargetCompID != "" {
-								target = h.engine.TargetCompID
+							if t != "" {
+								target = t
 							}
 						}
 
@@ -90,7 +99,7 @@ func (h *HeartbeatMonitor) Start(ctx context.Context) {
 						tr.SetLenAndChecksum()
 						if h.engine != nil {
 							if err := h.engine.SendMessage(tr); err != nil {
-								h.engine.Logger.Error("failed to send test request", "error", err)
+								h.engine.GetLogger().Error("failed to send test request", "error", err)
 							}
 						}
 						h.mu.Lock()
@@ -104,8 +113,8 @@ func (h *HeartbeatMonitor) Start(ctx context.Context) {
 						h.mu.Unlock()
 						if time.Since(ts) > h.TestReqTimeout {
 							// timeout exceeded: close session
-							if h.engine != nil && h.engine.Session != nil {
-								h.engine.Session.Stop()
+							if h.engine != nil {
+								h.engine.StopSession()
 							}
 						}
 					}

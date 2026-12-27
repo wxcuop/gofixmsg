@@ -1,0 +1,32 @@
+---
+type: Log
+title: GoFixMsg OKF Knowledge Bundle Log
+description: Newest-first changelog tracking how and when the GoFixMsg OKF knowledge bundle evolves. Capped at ~30 KB; older entries rotate to docs/okf-archive/.
+resource: okf/log
+tags: [gofixmsg, changelog, log, okf]
+timestamp: 2026-12-27T04:54:13Z
+generated: antigravity-agent
+verified: engineering-lead
+status: active
+---
+
+# GoFixMsg OKF Bundle Log
+
+This file tracks sequential updates to the [GoFixMsg OKF Knowledge Graph](./index.md).
+
+## 2026-12-27 — Updated `architecture-overview.md`
+- Migrated and consolidated gofixmsg/doc/ into root docs/ and docs/archive/
+
+## 2026-12-27 — Updated `session-and-engine.md`
+- SOLID refactors: Session.Codec, store.Close, split admin handlers, decoupled HeartbeatMonitor
+
+## 2026-12-27 — Updated `build-and-verification.md`
+- Added cmd/stylecheck and golangci-lint configuration
+
+## 2026-12-27 — Updated `build-and-verification.md`
+- Added docs/coding-style.md reference
+
+## 2026-12-27 — Initialized OKF v0.2 Bundle & Go CLI
+- Added pure Go OKF v0.2 CLI and test suite in `gofixmsg/cmd/okf/` (`main.go`, `okf.go`, `okf_test.go`).
+- Created root `docs/ARCHITECTURE.md`, `docs/okf-archive/`, and initial OKF concept nodes (`architecture-overview.md`, `wire-codec-and-spec.md`, `session-and-engine.md`, `build-and-verification.md`).
+- Bootstrapped `.agents/skills/okf-knowledge-graph/SKILL.md` and `AGENTS.md`.

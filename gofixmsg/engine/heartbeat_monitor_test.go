@@ -2,13 +2,16 @@ package engine
 
 import (
 	"context"
+	"log/slog"
 	"net"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 	"github.com/wxcuop/gofixmsg/engine/handler"
 	"github.com/wxcuop/gofixmsg/engine/session"
+	"github.com/wxcuop/gofixmsg/fixmsg"
 )
 
 // TestHeartbeatMonitor_SendsTestRequestAndCloses verifies that the monitor
@@ -58,4 +61,44 @@ func TestHeartbeatMonitor_SendsTestRequestAndCloses(t *testing.T) {
 	peer.SetReadDeadline(time.Now().Add(200 * time.Millisecond))
 	_, err = peer.Read(buf)
 	require.Error(t, err)
+}
+
+type fakeHeartbeatEngine struct {
+	mu      sync.Mutex
+	sent    []*fixmsg.FixMessage
+	stopped bool
+}
+
+func (f *fakeHeartbeatEngine) SendMessage(m *fixmsg.FixMessage) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.sent = append(f.sent, m)
+	return nil
+}
+
+func (f *fakeHeartbeatEngine) StopSession() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.stopped = true
+}
+
+func (f *fakeHeartbeatEngine) CompIDs() (string, string) { return "FAKE_S", "FAKE_T" }
+func (f *fakeHeartbeatEngine) GetLogger() *slog.Logger   { return slog.Default() }
+
+func TestHeartbeatMonitor_FakeEngine(t *testing.T) {
+	fe := &fakeHeartbeatEngine{}
+	mon := NewHeartbeatMonitor(fe, 15*time.Millisecond, 25*time.Millisecond)
+	mon.Start(context.Background())
+	defer mon.Stop()
+
+	require.Eventually(t, func() bool {
+		fe.mu.Lock()
+		defer fe.mu.Unlock()
+		return len(fe.sent) >= 1 && fe.stopped
+	}, 500*time.Millisecond, 10*time.Millisecond)
+
+	fe.mu.Lock()
+	defer fe.mu.Unlock()
+	mt, _ := fe.sent[0].Get(fixmsg.TagMsgType)
+	require.Equal(t, "1", mt)
 }

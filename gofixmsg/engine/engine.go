@@ -385,6 +385,21 @@ func (e *FixEngine) GetLogger() *slog.Logger {
 	return e.Logger
 }
 
+// CompIDs returns the configured SenderCompID and TargetCompID.
+func (e *FixEngine) CompIDs() (string, string) {
+	return e.SenderCompID, e.TargetCompID
+}
+
+// StopSession safely stops the currently attached session, if any.
+func (e *FixEngine) StopSession() {
+	e.attachMu.Lock()
+	sess := e.Session
+	e.attachMu.Unlock()
+	if sess != nil {
+		sess.Stop()
+	}
+}
+
 // Helper functions for creating FIX messages
 
 // newHeartbeatMessage creates a minimal FIX heartbeat message (MsgType=0).

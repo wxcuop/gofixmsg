@@ -511,3 +511,39 @@ func TestMultiMessageSequenceWithFrameSplits(t *testing.T) {
 		require.Equal(t, expected[i], msgType, "message %d should be %s, got %s", i, expected[i], msgType)
 	}
 }
+
+type customTestCodec struct {
+	called atomic.Bool
+}
+
+func (c *customTestCodec) Serialise(msg *fixmsg.FixMessage) ([]byte, error) {
+	return msg.ToWire()
+}
+
+func (c *customTestCodec) Parse(buf []byte) (*fixmsg.FixMessage, error) {
+	c.called.Store(true)
+	m := fixmsg.NewFixMessage()
+	m.Set(fixmsg.TagMsgType, "0")
+	return m, nil
+}
+
+func TestSessionSetCodec(t *testing.T) {
+	r, w := net.Pipe()
+	proc := &fakeProcessor{ch: make(chan *fixmsg.FixMessage, 1)}
+	s := NewSession(r, proc)
+	cc := &customTestCodec{}
+	s.SetCodec(cc)
+	s.Start()
+	defer s.Stop()
+
+	_, err := w.Write([]byte("8=FIX.4.2\x019=5\x0135=0\x0110=000\x01"))
+	require.NoError(t, err)
+
+	select {
+	case <-proc.ch:
+		require.True(t, cc.called.Load(), "custom codec should be used by readLoop")
+	case <-time.After(2 * time.Second):
+		t.Fatal("timeout waiting for message")
+	}
+	_ = w.Close()
+}

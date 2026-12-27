@@ -48,6 +48,7 @@ func (m *MockStore) SaveSessionSeq(sessionID string, outSeq int, inSeq int) erro
 func (m *MockStore) GetSessionSeq(sessionID string) (int, int, error) {
 	return m.outSeqs[sessionID], m.inSeqs[sessionID], nil
 }
+func (m *MockStore) Close() error { return nil }
 
 // DummyConn for capturing session writes
 type DummyConn struct {

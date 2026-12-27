@@ -26,4 +26,6 @@ type Store interface {
 	SaveSessionSeq(sessionID string, outSeq int, inSeq int) error
 	// GetSessionSeq returns the last stored sequence numbers for a session id (0 if none).
 	GetSessionSeq(sessionID string) (outSeq int, inSeq int, err error)
+	// Close releases any underlying resources held by the store.
+	Close() error
 }

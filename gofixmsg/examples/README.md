@@ -714,6 +714,6 @@ Since gofixmsg is both a **parser library** and a **session engine**, it can be 
 
 ## References
 
-- [GoFixMsg Architecture](../doc/plan.md)
-- [Configuration Guide](../doc/migration.md#configuration-mapping)
-- [FIX Protocol Specification](../doc/spec/)
+- [GoFixMsg Architecture](../../docs/ARCHITECTURE.md)
+- [Configuration Guide](../../docs/migration.md#configuration-mapping)
+- [FIX Protocol Specification](../../docs/okf/wire-codec-and-spec.md)

@@ -38,7 +38,11 @@ func NewYMDGenerator(now func() time.Time) *YMDGenerator {
 }
 
 func (g *YMDGenerator) Encode(n int) string {
-	date := g.Now().Format("20060102")
+	nowFn := g.Now
+	if nowFn == nil {
+		nowFn = time.Now
+	}
+	date := nowFn().Format("20060102")
 	fmtStr := fmt.Sprintf("%%s%%0%dd", g.Width)
 	return fmt.Sprintf(fmtStr, date, n)
 }

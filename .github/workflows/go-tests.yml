@@ -6,15 +6,51 @@ on:
       - main
     paths:
       - 'gofixmsg/**'
+      - 'docs/okf/**'
       - '.github/workflows/go-tests.yml'
   pull_request:
     branches:
       - main
     paths:
       - 'gofixmsg/**'
+      - 'docs/okf/**'
   workflow_dispatch:
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.25'
+          cache: true
+          cache-dependency-path: gofixmsg/go.sum
+
+      - name: Run go vet
+        working-directory: ./gofixmsg
+        run: go vet ./...
+
+      - name: Run stylecheck
+        working-directory: ./gofixmsg
+        run: go run ./cmd/stylecheck
+
+      - name: Validate OKF knowledge bundle
+        run: |
+          go -C gofixmsg run ./cmd/okf lint
+          go -C gofixmsg run ./cmd/okf index
+
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v6
+        with:
+          version: v1.64
+          working-directory: gofixmsg
+          only-new-issues: true
+
   test:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
