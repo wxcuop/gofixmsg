@@ -27,7 +27,10 @@ func TestEngineStoreIntegration(t *testing.T) {
 	defer ln.Close()
 	addr := ln.Addr().String()
 	go func() {
-		c, _ := ln.Accept()
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
 		defer c.Close()
 		// keep connection open briefly
 		time.Sleep(50 * time.Millisecond)

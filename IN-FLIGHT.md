@@ -6,9 +6,7 @@ Claims are per-sprint files in [`in-flight/`](in-flight/README.md); this index i
 
 ## Active claims
 
-| Sprint | Title | Owner | Status | Base | Expires | Order |
-| ---: | :--- | :--- | :--- | :--- | :--- | :--- |
-| 10 | [Fix nil-conn panic on closed listener in TestEngineConnect and TestEngineStoreIntegration](in-flight/10.md) | Develop | implementing | `207eb65` | 2027-01-04T09:20:00-05:00 |  |
+_None._
 
 ## Parked claims
 

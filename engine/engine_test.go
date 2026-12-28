@@ -22,7 +22,10 @@ func TestEngineConnect(t *testing.T) {
 	addr := ln.Addr().String()
 	// accept in background
 	go func() {
-		c, _ := ln.Accept()
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
 		defer c.Close()
 		// wait a bit
 		time.Sleep(10 * time.Millisecond)
