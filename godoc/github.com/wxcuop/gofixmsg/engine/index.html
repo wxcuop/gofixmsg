@@ -165,6 +165,8 @@ to engine/handler so both packages share one canonical interface definition.
 </span><span class="w">	</span><span class="c1">// application callbacks</span><span class="w">
 </span><span class="w">	</span><span id="FixEngine.App"><span class="nx">App</span></span><span class="w"> </span><a href="#Application"><span class="nx">Application</span></a><span class="w">
 </span><span class="w">
+</span><span class="w">	</span><span class="c1">// optional callback invoked on acceptor Logon with (beginStr, senderCompID, targetCompID)</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.OnLogonIdentify"><span class="nx">OnLogonIdentify</span></span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">beginStr</span><span class="p">,</span><span class="w"> </span><span class="nx">sender</span><span class="p">,</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
 </span><span class="w">	</span><span class="c1">// logger for engine operations</span><span class="w">
 </span><span class="w">	</span><span id="FixEngine.Logger"><span class="nx">Logger</span></span><span class="w"> </span><span class="o">*</span><a href="https://pkg.go.dev/log/slog"><span class="nx">slog</span></a><span class="p">.</span><a href="https://pkg.go.dev/log/slog#Logger"><span class="nx">Logger</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// injected config manager (optional)</span><span class="w">
