@@ -1,70 +1,103 @@
 # GoFixMsg
 
-A FIX (Financial Information eXchange) protocol implementation written in Go.
+[![Go Tests](https://github.com/wxcuop/gofixmsg/actions/workflows/go-tests.yml/badge.svg)](https://github.com/wxcuop/gofixmsg/actions/workflows/go-tests.yml)
+[![Release](https://img.shields.io/github/v/release/wxcuop/gofixmsg)](https://github.com/wxcuop/gofixmsg/releases)
+[![GoDoc](https://img.shields.io/badge/godoc-reference-blue.svg)](https://wxcuop.github.io/gofixmsg/godoc/index.html)
 
-- https://wxcuop.github.io/gofixmsg/godoc/index.html
+A FIX (Financial Information eXchange) protocol engine and wire-format library written in Go.
 
 ## Overview
 
-GoFixMsg is an implmentation of the FIX session management library, providing support for:
+GoFixMsg is an implementation of the FIX session management library, providing support for:
 
-- **async-first architecture** using goroutines for concurrent session handling
-- **state machine-based session management** (Disconnected → Connecting → AwaitingLogon → LoggedOn)
-- **flexible message handlers** for custom FIX message processing
-- **persistent message stores** with SQLite support
+- **Async-first architecture** using goroutines for concurrent session handling
+- **State machine-based session management** (`Disconnected` → `Connecting` → `AwaitingLogon` → `Active` → `LogoutInProgress`)
+- **Flexible message handlers** for custom FIX message processing
+- **Persistent message stores** with SQLite support
 - **TLS/SSL support** for secure connections
-- **heartbeat and test request management**
-- **multi-session support** with configurable scheduling
+- **Heartbeat and test request management**
+- **Multi-session support** with configurable scheduling
+
+## Installation
+
+```bash
+go get github.com/wxcuop/gofixmsg@v0.1.0
+```
+
+Requires **Go 1.26+**.
+
+## QuickStart
+
+```go
+package main
+
+import (
+	"log"
+
+	"github.com/wxcuop/gofixmsg/engine"
+	"github.com/wxcuop/gofixmsg/fixmsg"
+	"github.com/wxcuop/gofixmsg/fixmsg/spec"
+	"github.com/wxcuop/gofixmsg/network"
+	"github.com/wxcuop/gofixmsg/state"
+	"github.com/wxcuop/gofixmsg/store"
+)
+
+func main() {
+	st := store.NewSQLiteStore()
+	if err := st.Init(":memory:"); err != nil {
+		log.Fatal(err)
+	}
+	defer st.Close()
+
+	eng := engine.NewFixEngine(network.NewInitiator("127.0.0.1:5001"))
+	eng.SenderCompID = "CLIENT"
+	eng.TargetCompID = "SERVER"
+	eng.SetEnforceSeqNum(true)
+	eng.SetupComponents(state.NewStateMachine(), st)
+
+	if s, err := spec.Load("FIX44.xml"); err == nil {
+		eng.SetSpec(s)
+	}
+
+	if err := eng.Connect(); err != nil {
+		log.Fatal(err)
+	}
+	defer eng.Close()
+
+	order := fixmsg.NewFixMessageFromMap(map[int]string{
+		fixmsg.TagBeginString: "FIX.4.4",
+		fixmsg.TagMsgType:     "D",
+		fixmsg.TagClOrdID:     "ORD-1",
+		fixmsg.TagSymbol:      "AAPL",
+	})
+	if err := eng.SendMessage(order); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+See `examples/` for complete initiator and acceptor applications.
 
 ## Directory Structure
 
-- `engine/` - Core FIX engine and state machine
-- `fixmsg/` - FIX message parsing, serialization, and codec
-- `handler/` - Message handler framework
-- `network/` - Network connection management (Initiator/Acceptor)
+- `engine/` - Core FIX engine, `FixEngine`, `MultiSessionEngine`, and `engine/handler/`
+- `fixmsg/` - FIX message parsing, serialization, `fixmsg/codec/`, and `fixmsg/spec/`
+- `network/` - Network connection management (`Initiator` / `Acceptor`, TLS)
 - `store/` - Message persistence layer
-- `state/` - Session state management
+- `state/` - Session state machine
 - `heartbeat/` - Heartbeat and test request logic
 - `scheduler/` - Scheduled tasks for session actions
 - `integration/` - Integration tests
 - `examples/` - Example applications
 
-## Requirements
-
-- Go 1.21 or later
-- SQLite3 (for message persistence)
-
-## Building
+## Building & Running Tests
 
 ```bash
-cd gofixmsg
 go build ./...
+go vet ./...
+go test -race -count=1 ./...
+go run ./cmd/stylecheck --strict
 ```
-
-## Running Tests
-
-```bash
-cd gofixmsg
-go test ./... -v
-```
-
-## Configuration
-
-Configuration is managed via `.ini` files. See `examples/config.ini` for an example configuration with:
-
-- Connection settings (host, port, sender/target IDs)
-- Message store configuration
-- Heartbeat intervals
-- TLS settings
-
-## QuickStart
-
-See `examples/` for complete initiator and acceptor applications demonstrating:
-
-- Creating a FIX engine
-- Connecting as initiator or acceptor
-- Sending and receiving messages
-- Handling session callbacks
 
 ## Documentation
 
@@ -75,4 +108,4 @@ See `examples/` for complete initiator and acceptor applications demonstrating:
 
 ## License
 
-See LICENSE.md for licensing information.
+See [LICENSE.md](LICENSE.md) for licensing information.
