@@ -9,7 +9,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/wxcuop/gofixmsg/config"
 	"github.com/wxcuop/gofixmsg/engine/handler"
 	"github.com/wxcuop/gofixmsg/engine/session"
 	"github.com/wxcuop/gofixmsg/fixmsg"
@@ -57,8 +56,8 @@ type FixEngine struct {
 	OnLogonIdentify func(beginStr, sender, target string)
 	// logger for engine operations
 	Logger *slog.Logger
-	// injected config manager (optional)
-	Config *config.Manager
+	// injected config reader (optional)
+	Config scheduler.ConfigReader
 	// optional QuickFIX XML spec for codec & validation
 	Spec *spec.FixSpec
 	// EnforceSeqNum enables inbound MsgSeqNum validation and gap recovery
@@ -80,7 +79,7 @@ func (e *FixEngine) SetSpec(s *spec.FixSpec) {
 	if e.Proc != nil {
 		e.Proc.SetSpec(s)
 		if s != nil {
-			e.Proc.SetValidateFunc(ValidateMessage)
+			e.Proc.SetValidateFunc(codec.ValidateMessage)
 		}
 	}
 	e.attachMu.Lock()
@@ -91,8 +90,8 @@ func (e *FixEngine) SetSpec(s *spec.FixSpec) {
 	}
 }
 
-// SetConfig injects a config.Manager into the engine.
-func (e *FixEngine) SetConfig(mgr *config.Manager) {
+// SetConfig injects a scheduler.ConfigReader into the engine.
+func (e *FixEngine) SetConfig(mgr scheduler.ConfigReader) {
 	e.Config = mgr
 }
 
@@ -191,7 +190,7 @@ func (e *FixEngine) SetupComponents(sm *state.StateMachine, st store.Store) {
 	e.heartbeatInterval = time.Duration(intervalSec) * time.Second
 	if e.Spec != nil {
 		e.Proc.SetSpec(e.Spec)
-		e.Proc.SetValidateFunc(ValidateMessage)
+		e.Proc.SetValidateFunc(codec.ValidateMessage)
 	}
 	ctx := &handler.HandlerContext{
 		SM:              sm,

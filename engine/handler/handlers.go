@@ -4,7 +4,6 @@ import (
 	"log/slog"
 
 	"github.com/wxcuop/gofixmsg/fixmsg"
-	"github.com/wxcuop/gofixmsg/state"
 	"github.com/wxcuop/gofixmsg/store"
 )
 
@@ -68,9 +67,15 @@ func IsAdminMessageType(msgType string) bool {
 	}
 }
 
+// StateMachineI defines the minimal state machine operations needed by handlers.
+type StateMachineI interface {
+	State() string
+	OnEvent(event string) (string, error)
+}
+
 // HandlerContext provides engine components to admin message handlers.
 type HandlerContext struct {
-	SM              *state.StateMachine
+	SM              StateMachineI
 	Store           store.Store
 	Engine          EngineI
 	AcceptorMode    bool

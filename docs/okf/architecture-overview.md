@@ -4,7 +4,7 @@ title: Architecture Overview & Package Map
 description: Repository layout, Go module boundary, and package responsibilities in GoFixMsg.
 resource: architecture/overview
 tags: [architecture, packages, layout, gofixmsg]
-timestamp: 2026-12-31T04:55:57Z
+timestamp: 2026-12-31T04:58:24Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -25,7 +25,7 @@ status: active
 | `fixmsg` | `FixFragment`, `FixMessage`, `RepeatingGroup`, canonical `HeaderTags`/`TrailerTags`, `BodyLength`/`CheckSum` |
 | `fixmsg/codec` | SOH-delimited wire parser & serializer (`Codec`), repeating group parsing |
 | `fixmsg/spec` | QuickFIX XML data dictionary loader (`FixSpec`, `MessageSpec`, `GroupSpec`) |
-| `engine` | `FixEngine`, `MultiSessionEngine`, `SeqManager`, `HeartbeatMonitor`, `ValidateMessage`, `Application` |
+| `engine` | `FixEngine`, `MultiSessionEngine`, `SeqManager`, `HeartbeatMonitor`, `Application` |
 | `engine/session` | `Session` TCP framing (`findBodyLengthFrameEnd`), `readLoop`, `writeLoop`, `Send` |
 | `engine/handler` | `Processor`, `RegisterDefaultHandlers` (`A`, `5`, `2`, `4`, `1`, `0`), `EngineI`/`SeqMgrI` |
 | `network` | `Initiator`, `Acceptor`, `Conn` (8192-byte buffered `net.Conn` wrapper), `LoadTLSConfig` (TLS 1.2+, 1-way CA or mTLS) |
