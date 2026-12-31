@@ -86,6 +86,16 @@ func (m *MultiSessionEngine) handleNewConnection(conn *network.Conn) {
 	engine.AcceptorMode = true
 	engine.SetApplication(m.App)
 	engine.SetSessionID(sessionID)
+	engine.OnLogonIdentify = func(beginStr, sender, target string) {
+		if sender != "" {
+			engine.SenderCompID = sender
+		}
+		if target != "" {
+			engine.TargetCompID = target
+		}
+		newID := generateSessionID(beginStr, sender, target)
+		m.rekeySession(engine.GetSessionID(), newID, engine)
+	}
 	engine.SetupComponents(sm, st)
 
 	// Attach connection and session (conn is already a wrapped network.Conn)
@@ -103,7 +113,21 @@ func (m *MultiSessionEngine) handleNewConnection(conn *network.Conn) {
 	// Keep the handler alive for the full session lifetime so Acceptor does not
 	// close the connection prematurely.
 	<-s.Context().Done()
-	m.unregisterSession(sessionID)
+	m.unregisterSession(engine.GetSessionID())
+}
+
+// rekeySession updates a session's map key and engine session ID after Logon.
+func (m *MultiSessionEngine) rekeySession(oldID, newID string, eng *FixEngine) {
+	if oldID == newID {
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if cur, ok := m.sessions[oldID]; ok && cur == eng {
+		delete(m.sessions, oldID)
+		m.sessions[newID] = eng
+		eng.SetSessionID(newID)
+	}
 }
 
 // registerSession adds a session to the map.

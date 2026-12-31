@@ -4,7 +4,7 @@ title: GoFixMsg OKF Knowledge Bundle Log
 description: Newest-first changelog tracking how and when the GoFixMsg OKF knowledge bundle evolves. Capped at ~30 KB; older entries rotate to docs/okf-archive/.
 resource: okf/log
 tags: [gofixmsg, changelog, log, okf]
-timestamp: 2026-12-31T04:55:57Z
+timestamp: 2026-12-31T04:57:20Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -13,6 +13,9 @@ status: active
 # GoFixMsg OKF Bundle Log
 
 This file tracks sequential updates to the [GoFixMsg OKF Knowledge Graph](./index.md).
+
+## 2026-12-31 — Updated `session-and-engine.md`
+- Sprint 12: GapFill coalescing, MultiSessionEngine post-Logon re-keying, and codec benchmarks
 
 ## 2026-12-31 — Updated `architecture-overview.md`
 - Sprint 11: removed cmd/query stub and added cmd/internal/fixtags

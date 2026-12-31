@@ -85,3 +85,36 @@ func TestMultiSessionEngine_ClientConnectAndSessionStaysAlive(t *testing.T) {
 	require.NoError(t, mse.Stop())
 	require.Equal(t, 0, mse.SessionCount())
 }
+
+func TestMultiSessionEngine_RekeysOnLogon(t *testing.T) {
+	mse := engine.NewMultiSessionEngine("127.0.0.1:0")
+	require.NoError(t, mse.Start())
+
+	init := network.NewInitiator(mse.Acceptor.AddrString())
+	conn, err := init.Connect()
+	require.NoError(t, err)
+	defer conn.Close()
+
+	logon := fixmsg.NewFixMessageFromMap(map[int]string{
+		fixmsg.TagBeginString:  "FIX.4.4",
+		fixmsg.TagMsgType:      "A",
+		fixmsg.TagSenderCompID: "CL",
+		fixmsg.TagTargetCompID: "SV",
+		fixmsg.TagMsgSeqNum:    "1",
+		fixmsg.TagSendingTime:  time.Now().UTC().Format("20060102-15:04:05.000"),
+	})
+	wire, err := logon.ToWire()
+	require.NoError(t, err)
+	require.NoError(t, conn.Send(wire))
+
+	require.Eventually(t, func() bool {
+		_, ok := mse.GetSession("FIX.4.4:SV:CL")
+		return ok
+	}, 2*time.Second, 20*time.Millisecond)
+
+	ids := mse.SessionIDs()
+	require.Equal(t, []string{"FIX.4.4:SV:CL"}, ids)
+
+	require.NoError(t, mse.Stop())
+	require.Equal(t, 0, mse.SessionCount())
+}

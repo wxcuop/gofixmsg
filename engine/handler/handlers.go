@@ -70,10 +70,11 @@ func IsAdminMessageType(msgType string) bool {
 
 // HandlerContext provides engine components to admin message handlers.
 type HandlerContext struct {
-	SM           *state.StateMachine
-	Store        store.Store
-	Engine       EngineI
-	AcceptorMode bool
+	SM              *state.StateMachine
+	Store           store.Store
+	Engine          EngineI
+	AcceptorMode    bool
+	OnLogonIdentify func(beginStr, senderCompID, targetCompID string)
 }
 
 // RegisterDefaultHandlers registers Logon, Logout, ResendRequest,

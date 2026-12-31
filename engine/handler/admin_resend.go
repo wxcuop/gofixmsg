@@ -41,6 +41,8 @@ func handleResendRequest(ctx *HandlerContext, m *fixmsg.FixMessage) error {
 	}
 	sender, _ := m.Get(56)
 	target, _ := m.Get(49)
+	gapStart := 0
+	gapCallToAdmin := false
 	for seq := bi; seq <= ei; seq++ {
 		msg, err := ctx.Store.GetMessage(beginStr, sender, target, seq)
 		if err == nil && msg != nil {
@@ -48,8 +50,16 @@ func handleResendRequest(ctx *HandlerContext, m *fixmsg.FixMessage) error {
 			if parseErr := parsedMsg.LoadFix(msg.Body); parseErr == nil {
 				msgType, _ := parsedMsg.Get(35)
 				if msgType == "A" || msgType == "5" || msgType == "2" || msgType == "0" || msgType == "1" || msgType == "4" {
-					sendGapFill(ctx, beginStr, sender, target, seq, true)
+					if gapStart == 0 {
+						gapStart = seq
+					}
+					gapCallToAdmin = true
 					continue
+				}
+				if gapStart > 0 {
+					sendGapFill(ctx, beginStr, sender, target, gapStart, seq, gapCallToAdmin)
+					gapStart = 0
+					gapCallToAdmin = false
 				}
 				parsedMsg.Set(43, "Y")
 				if origTime, ok := parsedMsg.Get(52); ok && !parsedMsg.Contains(122) {
@@ -65,19 +75,27 @@ func handleResendRequest(ctx *HandlerContext, m *fixmsg.FixMessage) error {
 				}
 			} else {
 				ctx.Engine.GetLogger().Error("failed to parse message during resend", "error", parseErr, "seqNum", seq)
-				sendGapFill(ctx, beginStr, sender, target, seq, false)
+				if gapStart == 0 {
+					gapStart = seq
+				}
 			}
 		} else {
-			sendGapFill(ctx, beginStr, sender, target, seq, true)
+			if gapStart == 0 {
+				gapStart = seq
+			}
+			gapCallToAdmin = true
 		}
+	}
+	if gapStart > 0 {
+		sendGapFill(ctx, beginStr, sender, target, gapStart, ei+1, gapCallToAdmin)
 	}
 	return nil
 }
 
-func sendGapFill(ctx *HandlerContext, beginStr, sender, target string, seq int, callToAdmin bool) {
-	sr := NewSequenceResetMessage(sender, target, seq+1, true)
+func sendGapFill(ctx *HandlerContext, beginStr, sender, target string, startSeq, newSeqNo int, callToAdmin bool) {
+	sr := NewSequenceResetMessage(sender, target, newSeqNo, true)
 	sr.Set(8, beginStr)
-	sr.Set(34, strconv.Itoa(seq))
+	sr.Set(34, strconv.Itoa(startSeq))
 	sr.Set(43, "Y")
 	sr.Set(52, time.Now().UTC().Format("20060102-15:04:05.000"))
 	if callToAdmin && ctx.Engine.GetApp() != nil {

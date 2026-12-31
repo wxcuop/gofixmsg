@@ -297,7 +297,7 @@ func TestResendRequestHandler_EndSeqNoZero(t *testing.T) {
 
 	// Outgoing was 10, so messages 5,6,7,8,9,10 should be replayed (or gap-filled)
 	// In our mock store they are missing, so 6 messages should be sent.
-	assert.Equal(t, 6, len(conn.written), "Should have replayed 6 messages (5 to 10)")
+	assert.Equal(t, 1, len(conn.written), "Should have sent 1 coalesced GapFill for 5 to 10")
 }
 
 func TestLogonHandler_ResetSeqNumFlagNo(t *testing.T) {

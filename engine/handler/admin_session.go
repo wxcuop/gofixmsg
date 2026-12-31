@@ -20,8 +20,12 @@ func handleLogon(ctx *HandlerContext, m *fixmsg.FixMessage) error {
 		}
 	}
 	if ctx.AcceptorMode && ctx.Engine != nil {
+		beginStr, _ := m.Get(fixmsg.TagBeginString)
 		sender, _ := m.Get(fixmsg.TagTargetCompID)
 		target, _ := m.Get(fixmsg.TagSenderCompID)
+		if ctx.OnLogonIdentify != nil {
+			ctx.OnLogonIdentify(beginStr, sender, target)
+		}
 		reply := NewLogonMessage(sender, target)
 		if hb, ok := m.Get(fixmsg.TagHeartBtInt); ok {
 			reply.Set(fixmsg.TagHeartBtInt, hb)

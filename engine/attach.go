@@ -28,7 +28,7 @@ func (e *FixEngine) AttachSession(s *session.Session) error {
 	}
 	// Call OnCreate callback
 	if e.App != nil {
-		e.App.OnCreate(e.sessionID)
+		e.App.OnCreate(e.GetSessionID())
 	}
 	// Initialize monitor BEFORE starting session so it's available when callbacks execute
 	if e.Monitor == nil {

@@ -51,7 +51,10 @@ type FixEngine struct {
 	// application callbacks
 	App Application
 	// session ID for callbacks
+	sessionMu sync.RWMutex
 	sessionID string
+	// optional callback invoked on acceptor Logon with (beginStr, senderCompID, targetCompID)
+	OnLogonIdentify func(beginStr, sender, target string)
 	// logger for engine operations
 	Logger *slog.Logger
 	// injected config manager (optional)
@@ -190,7 +193,13 @@ func (e *FixEngine) SetupComponents(sm *state.StateMachine, st store.Store) {
 		e.Proc.SetSpec(e.Spec)
 		e.Proc.SetValidateFunc(ValidateMessage)
 	}
-	ctx := &handler.HandlerContext{SM: sm, Store: st, Engine: e, AcceptorMode: e.AcceptorMode}
+	ctx := &handler.HandlerContext{
+		SM:              sm,
+		Store:           st,
+		Engine:          e,
+		AcceptorMode:    e.AcceptorMode,
+		OnLogonIdentify: e.OnLogonIdentify,
+	}
 	handler.RegisterDefaultHandlers(e.Proc, ctx)
 
 	// Initialize scheduler and wire actions
@@ -215,6 +224,8 @@ func (e *FixEngine) SetApplication(app Application) {
 
 // SetSessionID sets the session ID for application callbacks.
 func (e *FixEngine) SetSessionID(sid string) {
+	e.sessionMu.Lock()
+	defer e.sessionMu.Unlock()
 	e.sessionID = sid
 }
 
@@ -285,7 +296,7 @@ func (e *FixEngine) CheckIncomingSeqNum(m *fixmsg.FixMessage) error {
 	}
 	reason := fmt.Sprintf("sequence too low: expected %d, got %d", expected, seq)
 	if e.App != nil {
-		e.App.OnReject(m, reason, e.sessionID)
+		e.App.OnReject(m, reason, e.GetSessionID())
 	}
 	return fmt.Errorf("%s", reason)
 }
@@ -342,14 +353,15 @@ func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error {
 	// Call ToAdmin / ToApp callbacks
 	msgType, _ := m.Get(35)
 	if msgType != "" && e.App != nil {
+		sid := e.GetSessionID()
 		if handler.IsAdminMessageType(msgType) {
-			if err := e.App.ToAdmin(m, e.sessionID); err != nil {
-				e.App.OnReject(m, fmt.Sprintf("ToAdmin rejected: %v", err), e.sessionID)
+			if err := e.App.ToAdmin(m, sid); err != nil {
+				e.App.OnReject(m, fmt.Sprintf("ToAdmin rejected: %v", err), sid)
 				return err
 			}
 		} else {
-			if err := e.App.ToApp(m, e.sessionID); err != nil {
-				e.App.OnReject(m, fmt.Sprintf("ToApp rejected: %v", err), e.sessionID)
+			if err := e.App.ToApp(m, sid); err != nil {
+				e.App.OnReject(m, fmt.Sprintf("ToApp rejected: %v", err), sid)
 				return err
 			}
 		}
@@ -404,6 +416,8 @@ func (e *FixEngine) GetApp() handler.Application {
 
 // GetSessionID returns the session ID.
 func (e *FixEngine) GetSessionID() string {
+	e.sessionMu.RLock()
+	defer e.sessionMu.RUnlock()
 	return e.sessionID
 }
 
