@@ -27,11 +27,17 @@ func handleLogon(ctx *HandlerContext, m *fixmsg.FixMessage) error {
 			ctx.OnLogonIdentify(beginStr, sender, target)
 		}
 		reply := NewLogonMessage(sender, target)
+		if beginStr != "" {
+			reply.Set(fixmsg.TagBeginString, beginStr)
+		}
 		if hb, ok := m.Get(fixmsg.TagHeartBtInt); ok {
 			reply.Set(fixmsg.TagHeartBtInt, hb)
 		}
 		if rst, ok := m.Get(fixmsg.TagResetSeqNumFlag); ok {
 			reply.Set(fixmsg.TagResetSeqNumFlag, rst)
+		}
+		if applVer, ok := m.Get(1137); ok {
+			reply.Set(1137, applVer)
 		}
 		if err := ctx.Engine.SendMessage(reply); err != nil {
 			ctx.Engine.GetLogger().Error("failed to send acceptor logon reply", "error", err)

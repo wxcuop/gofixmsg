@@ -64,6 +64,12 @@ type FixEngine struct {
 	EnforceSeqNum bool
 	// AcceptorMode enables automatic Logon reply on inbound Logon
 	AcceptorMode bool
+	// MaxSendingTimeDrift enables SendingTime (52) and PossDupFlag/OrigSendingTime checks when > 0
+	MaxSendingTimeDrift time.Duration
+	// BeginString overrides default "FIX.4.4" on outbound messages (e.g., "FIXT.1.1")
+	BeginString string
+	// DefaultApplVerID stamps tag 1137 on outbound Logon when BeginString == "FIXT.1.1"
+	DefaultApplVerID string
 	// scheduler for config-driven actions
 	Scheduler *scheduler.RuntimeScheduler
 }
@@ -200,6 +206,9 @@ func (e *FixEngine) SetupComponents(sm *state.StateMachine, st store.Store) {
 		OnLogonIdentify: e.OnLogonIdentify,
 	}
 	handler.RegisterDefaultHandlers(e.Proc, ctx)
+	e.Proc.SetRejectFn(func(m *fixmsg.FixMessage, reason string) {
+		e.sendSessionReject(m, 5, reason)
+	})
 
 	// Initialize scheduler and wire actions
 	e.Scheduler = scheduler.NewRuntimeScheduler()
@@ -305,6 +314,11 @@ func (e *FixEngine) HandleIncoming(m *fixmsg.FixMessage) error {
 	if e.Proc == nil {
 		return fmt.Errorf("processor not configured")
 	}
+	if e.MaxSendingTimeDrift > 0 {
+		if err := e.CheckSendingTime(m); err != nil {
+			return err
+		}
+	}
 	if e.EnforceSeqNum {
 		if err := e.CheckIncomingSeqNum(m); err != nil {
 			return err
@@ -315,6 +329,13 @@ func (e *FixEngine) HandleIncoming(m *fixmsg.FixMessage) error {
 
 // SendMessage sends a FIX message with automatic field setup (CompIDs, SeqNum, SendingTime).
 func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error {
+	if !m.Contains(fixmsg.TagBeginString) {
+		bs := e.BeginString
+		if bs == "" {
+			bs = "FIX.4.4"
+		}
+		m.Set(fixmsg.TagBeginString, bs)
+	}
 	// ensure Sender/Target CompIDs are present
 	if !m.Contains(fixmsg.TagSenderCompID) {
 		sender := e.SenderCompID
@@ -351,6 +372,9 @@ func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error {
 
 	// Call ToAdmin / ToApp callbacks
 	msgType, _ := m.Get(35)
+	if msgType == "A" && e.BeginString == "FIXT.1.1" && e.DefaultApplVerID != "" && !m.Contains(1137) {
+		m.Set(1137, e.DefaultApplVerID)
+	}
 	if msgType != "" && e.App != nil {
 		sid := e.GetSessionID()
 		if handler.IsAdminMessageType(msgType) {

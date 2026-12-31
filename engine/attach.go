@@ -92,16 +92,20 @@ func (e *FixEngine) AttachSession(s *session.Session) error {
 // DetachSession stops heartbeat and monitor and detaches session
 func (e *FixEngine) DetachSession() {
 	e.attachMu.Lock()
-	defer e.attachMu.Unlock()
-	if e.hbSender != nil {
-		e.hbSender.Stop()
-		e.hbSender = nil
+	hb := e.hbSender
+	e.hbSender = nil
+	mon := e.Monitor
+	sess := e.Session
+	e.Session = nil
+	e.attachMu.Unlock()
+
+	if hb != nil {
+		hb.Stop()
 	}
-	if e.Monitor != nil {
-		e.Monitor.Stop()
+	if mon != nil {
+		mon.Stop()
 	}
-	if e.Session != nil {
-		e.Session.Stop()
-		e.Session = nil
+	if sess != nil {
+		sess.Stop()
 	}
 }

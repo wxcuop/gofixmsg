@@ -71,3 +71,30 @@ func NewResendRequestMessage(sender, target string, beginSeq, endSeq int) *fixms
 	m.SetLenAndChecksum()
 	return m
 }
+
+// NewRejectMessage creates a Session Reject message (MsgType=3).
+func NewRejectMessage(sender, target string, refSeqNum, refTagID int, refMsgType string, rejectReason int, text string) *fixmsg.FixMessage {
+	m := fixmsg.NewFixMessageFromMap(map[int]string{
+		8:  "FIX.4.4",
+		35: "3",
+		49: sender,
+		56: target,
+	})
+	if refSeqNum > 0 {
+		m.Set(45, strconv.Itoa(refSeqNum))
+	}
+	if refTagID > 0 {
+		m.Set(371, strconv.Itoa(refTagID))
+	}
+	if refMsgType != "" {
+		m.Set(372, refMsgType)
+	}
+	if rejectReason >= 0 {
+		m.Set(373, strconv.Itoa(rejectReason))
+	}
+	if text != "" {
+		m.Set(58, text)
+	}
+	m.SetLenAndChecksum()
+	return m
+}

@@ -18,6 +18,7 @@ type Processor struct {
 	validateFn     func(*fixmsg.FixMessage, *spec.FixSpec) error
 	logger         *slog.Logger
 	getSessionIDFn func() string // callback to get current session ID for app callbacks
+	onRejectFn     func(m *fixmsg.FixMessage, reason string)
 }
 
 func (p *Processor) getLogger() *slog.Logger {
@@ -52,6 +53,11 @@ func (p *Processor) SetSpec(s *spec.FixSpec) {
 // SetValidateFunc sets the validation function
 func (p *Processor) SetValidateFunc(fn func(*fixmsg.FixMessage, *spec.FixSpec) error) {
 	p.validateFn = fn
+}
+
+// SetRejectFn sets an optional callback invoked when message validation fails.
+func (p *Processor) SetRejectFn(fn func(m *fixmsg.FixMessage, reason string)) {
+	p.onRejectFn = fn
 }
 
 // SetLogger sets the logger for the processor.
@@ -128,6 +134,9 @@ func (p *Processor) Process(m *fixmsg.FixMessage) error {
 				sessionID = p.getSessionIDFn()
 			}
 			p.app.OnReject(m, fmt.Sprintf("Validation failed: %v", validateErr), sessionID)
+		}
+		if p.onRejectFn != nil {
+			p.onRejectFn(m, validateErr.Error())
 		}
 		return fmt.Errorf("validation failed: %w", validateErr)
 	}
