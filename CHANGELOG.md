@@ -2,7 +2,13 @@
 
 All notable changes to GoFixMsg are documented in this file.
 
-## [Unreleased] — v0.1.0 Ready
+## [v0.1.0] - 2026-12-30
+
+- **Sprint 14**: Added `.github/workflows/release.yml` for automated GitHub Releases on `v*` tags and finalized `v0.1.0` changelog.
+- **Sprint 13**: Moved `ValidateMessage` to `fixmsg/codec`, decoupled `FixEngine.Config` via `scheduler.ConfigReader`, and decoupled `HandlerContext.SM` via `StateMachineI`.
+- **Sprint 12**: Coalesced contiguous GapFills in `handleResendRequest`, added post-Logon `MultiSessionEngine` session ID re-keying (`BeginString:SenderCompID:TargetCompID`), and added `fixmsg`/`fixmsg/codec` benchmarks.
+- **Sprint 11**: Added `config` unit tests, real TCP reconnect-backoff and end-to-end gap-recovery integration tests, removed `cmd/query` stub, and extracted shared `cmd/internal/fixtags`.
+- **Sprint 10**: Guarded nil `net.Conn` on closed listener in `TestEngineConnect` and `TestEngineStoreIntegration` for macOS CI.
 
 - **Sprint 9**: Moved the Go module (`go.mod`, `go.sum`, and all Go packages) to the repository root for standard `go get github.com/wxcuop/gofixmsg@v0.1.0` support; removed `zz_archive/`.
 - **Sprint 8**: Added inbound `MsgSeqNum (34)` validation & automatic `ResendRequest (35=2)` gap recovery (`CheckIncomingSeqNum` / `EnforceSeqNum`), `AcceptorMode` Logon reply, and end-to-end `FixSpec` wiring (`SetSpec`).
