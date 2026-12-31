@@ -63,6 +63,9 @@
   <li>
       <a href="#SeqMgrI">type SeqMgrI</a>
       </li>
+  <li>
+      <a href="#StateMachineI">type StateMachineI</a>
+      </li>
   </ul><h3 id="pkg-functions">Functions</h3>
   
   <h4 id="IsAdminMessageType">func IsAdminMessageType</h4>
@@ -136,7 +139,7 @@ This avoids circular dependencies between engine and handler packages.
 <h4 id="HandlerContext">type HandlerContext</h4>
     
     <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">HandlerContext</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
-</span><span class="w">	</span><span id="HandlerContext.SM"><span class="nx">SM</span></span><span class="w">              </span><span class="o">*</span><a href="../../state"><span class="nx">state</span></a><span class="p">.</span><a href="../../state#StateMachine"><span class="nx">StateMachine</span></a><span class="w">
+</span><span class="w">	</span><span id="HandlerContext.SM"><span class="nx">SM</span></span><span class="w">              </span><a href="#StateMachineI"><span class="nx">StateMachineI</span></a><span class="w">
 </span><span class="w">	</span><span id="HandlerContext.Store"><span class="nx">Store</span></span><span class="w">           </span><a href="../../store"><span class="nx">store</span></a><span class="p">.</span><a href="../../store#Store"><span class="nx">Store</span></a><span class="w">
 </span><span class="w">	</span><span id="HandlerContext.Engine"><span class="nx">Engine</span></span><span class="w">          </span><a href="#EngineI"><span class="nx">EngineI</span></a><span class="w">
 </span><span class="w">	</span><span id="HandlerContext.AcceptorMode"><span class="nx">AcceptorMode</span></span><span class="w">    </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
@@ -201,6 +204,13 @@ This avoids circular dependencies between engine and handler packages.
 </span><span class="w">	</span><span id="SeqMgrI.IncrementOutgoing"><span class="nf">IncrementOutgoing</span></span><span class="p">()</span><span class="w"> </span><span class="p">(</span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span><span class="w">
 </span><span class="p">}</span></pre>
     <p>SeqMgrI defines the interface for sequence manager.
+<h4 id="StateMachineI">type StateMachineI</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">StateMachineI</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="StateMachineI.State"><span class="nf">State</span></span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="StateMachineI.OnEvent"><span class="nf">OnEvent</span></span><span class="p">(</span><span class="nx">event</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span><span class="w">
+</span><span class="p">}</span></pre>
+    <p>StateMachineI defines the minimal state machine operations needed by handlers.
 </main>
     <hr>
     <footer>

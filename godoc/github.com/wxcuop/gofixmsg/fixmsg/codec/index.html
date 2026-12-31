@@ -24,7 +24,8 @@
 Without a spec, repeating groups are not parsed.
 <h3 id="pkg-index">Index</h3>
 <ul>
-  <li><a href="#pkg-constants">Constants</a></li><li>
+  <li><a href="#pkg-constants">Constants</a></li><li><a href="#ValidateMessage">func ValidateMessage(m *fixmsg.FixMessage, s *spec.FixSpec) error</a></li>
+  <li>
       <a href="#Codec">type Codec</a>
       <ul>
           <li><a href="#New">func New(s *spec.FixSpec) *Codec</a></li>
@@ -44,7 +45,14 @@ Without a spec, repeating groups are not parsed.
 </span><span class="w">	</span><span class="c1">// Delimiter separates tag from value within a field.</span><span class="w">
 </span><span class="w">	</span><span id="Delimiter"><span class="nx">Delimiter</span></span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="sc">&#39;=&#39;</span><span class="w">
 </span><span class="p">)</span></pre>
-  <h3 id="pkg-types">Types</h3>
+  <h3 id="pkg-functions">Functions</h3>
+  
+  <h4 id="ValidateMessage">func ValidateMessage</h4>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">ValidateMessage</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href=".."><span class="nx">fixmsg</span></a><span class="p">.</span><a href="..#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="../spec"><span class="nx">spec</span></a><span class="p">.</span><a href="../spec#FixSpec"><span class="nx">FixSpec</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>ValidateMessage checks if a FIX message is structurally valid against standard rules
+and optionally against a Data Dictionary (FixSpec) if provided.
+<h3 id="pkg-types">Types</h3>
   
   <h4 id="Codec">type Codec</h4>
     

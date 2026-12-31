@@ -23,7 +23,6 @@
 <ul>
   <li><a href="#NewDefaultStateMachine">func NewDefaultStateMachine(sessionID string) *state.StateMachine</a></li>
   <li><a href="#NewDefaultStore">func NewDefaultStore(sessionID string) store.Store</a></li>
-  <li><a href="#ValidateMessage">func ValidateMessage(m *fixmsg.FixMessage, s *spec.FixSpec) error</a></li>
   <li>
       <a href="#AdminCallbacks">type AdminCallbacks</a>
       </li>
@@ -51,7 +50,7 @@
           <li><a href="#FixEngine.SendMessage">func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error</a></li>
           <li><a href="#FixEngine.SessionSend">func (e *FixEngine) SessionSend(b []byte) error</a></li>
           <li><a href="#FixEngine.SetApplication">func (e *FixEngine) SetApplication(app Application)</a></li>
-          <li><a href="#FixEngine.SetConfig">func (e *FixEngine) SetConfig(mgr *config.Manager)</a></li>
+          <li><a href="#FixEngine.SetConfig">func (e *FixEngine) SetConfig(mgr scheduler.ConfigReader)</a></li>
           <li><a href="#FixEngine.SetEnforceSeqNum">func (e *FixEngine) SetEnforceSeqNum(v bool)</a></li>
           <li><a href="#FixEngine.SetReconnectParams">func (e *FixEngine) SetReconnectParams(initial, max time.Duration, enable bool)</a></li>
           <li><a href="#FixEngine.SetSessionID">func (e *FixEngine) SetSessionID(sid string)</a></li>
@@ -125,11 +124,6 @@
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewDefaultStore</span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="../store"><span class="nx">store</span></a><span class="p">.</span><a href="../store#Store"><span class="nx">Store</span></a></pre>
   <p>NewDefaultStore creates and initializes an in-memory SQLite message store for a session.
-<h4 id="ValidateMessage">func ValidateMessage</h4>
-  
-  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">ValidateMessage</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg/spec"><span class="nx">spec</span></a><span class="p">.</span><a href="../fixmsg/spec#FixSpec"><span class="nx">FixSpec</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
-  <p>ValidateMessage checks if a FIX message is structurally valid against standard rules
-and optionally against a Data Dictionary (FixSpec) if provided.
 <h3 id="pkg-types">Types</h3>
   
   <h4 id="AdminCallbacks">type AdminCallbacks</h4>
@@ -169,8 +163,8 @@ to engine/handler so both packages share one canonical interface definition.
 </span><span class="w">	</span><span id="FixEngine.OnLogonIdentify"><span class="nx">OnLogonIdentify</span></span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">beginStr</span><span class="p">,</span><span class="w"> </span><span class="nx">sender</span><span class="p">,</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
 </span><span class="w">	</span><span class="c1">// logger for engine operations</span><span class="w">
 </span><span class="w">	</span><span id="FixEngine.Logger"><span class="nx">Logger</span></span><span class="w"> </span><span class="o">*</span><a href="https://pkg.go.dev/log/slog"><span class="nx">slog</span></a><span class="p">.</span><a href="https://pkg.go.dev/log/slog#Logger"><span class="nx">Logger</span></a><span class="w">
-</span><span class="w">	</span><span class="c1">// injected config manager (optional)</span><span class="w">
-</span><span class="w">	</span><span id="FixEngine.Config"><span class="nx">Config</span></span><span class="w"> </span><span class="o">*</span><a href="../config"><span class="nx">config</span></a><span class="p">.</span><a href="../config#Manager"><span class="nx">Manager</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// injected config reader (optional)</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.Config"><span class="nx">Config</span></span><span class="w"> </span><a href="../scheduler"><span class="nx">scheduler</span></a><span class="p">.</span><a href="../scheduler#ConfigReader"><span class="nx">ConfigReader</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// optional QuickFIX XML spec for codec &amp; validation</span><span class="w">
 </span><span class="w">	</span><span id="FixEngine.Spec"><span class="nx">Spec</span></span><span class="w"> </span><span class="o">*</span><a href="../fixmsg/spec"><span class="nx">spec</span></a><span class="p">.</span><a href="../fixmsg/spec#FixSpec"><span class="nx">FixSpec</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// EnforceSeqNum enables inbound MsgSeqNum validation and gap recovery</span><span class="w">
@@ -241,8 +235,8 @@ lower-than-expected sequence numbers unless PossDupFlag=Y.
   <p>SetApplication sets the application callback handler.
 <h5 id="FixEngine.SetConfig">func (*FixEngine) SetConfig</h5>
   
-  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetConfig</span><span class="p">(</span><span class="nx">mgr</span><span class="w"> </span><span class="o">*</span><a href="../config"><span class="nx">config</span></a><span class="p">.</span><a href="../config#Manager"><span class="nx">Manager</span></a><span class="p">)</span></pre>
-  <p>SetConfig injects a config.Manager into the engine.
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetConfig</span><span class="p">(</span><span class="nx">mgr</span><span class="w"> </span><a href="../scheduler"><span class="nx">scheduler</span></a><span class="p">.</span><a href="../scheduler#ConfigReader"><span class="nx">ConfigReader</span></a><span class="p">)</span></pre>
+  <p>SetConfig injects a scheduler.ConfigReader into the engine.
 <h5 id="FixEngine.SetEnforceSeqNum">func (*FixEngine) SetEnforceSeqNum</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetEnforceSeqNum</span><span class="p">(</span><span class="nx">v</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="p">)</span></pre>
