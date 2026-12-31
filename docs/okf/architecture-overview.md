@@ -4,7 +4,7 @@ title: Architecture Overview & Package Map
 description: Repository layout, Go module boundary, and package responsibilities in GoFixMsg.
 resource: architecture/overview
 tags: [architecture, packages, layout, gofixmsg]
-timestamp: 2026-12-27T05:25:01Z
+timestamp: 2026-12-31T04:55:57Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -37,7 +37,7 @@ status: active
 | `crypt` | PBKDF2 + AES-256-GCM string encryption (`EncryptString`/`DecryptString`) |
 | `idgen` | `ClOrdIDGenerator` (`NumericGenerator`, `YMDGenerator`) |
 | `cmd/stylecheck` | Pure Go AST/text style checker |
-| `cmd/create`, `cmd/parse`, `cmd/query` | CLI utilities |
+| `cmd/create`, `cmd/parse` | CLI utilities (sharing `cmd/internal/fixtags`) |
 
 ## Python Tooling (`tools/`)
 

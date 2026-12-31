@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/wxcuop/gofixmsg/cmd/internal/fixtags"
 	"github.com/wxcuop/gofixmsg/fixmsg"
 )
 
@@ -95,10 +96,10 @@ func main() {
 }
 
 func printMessageDetails(msg *fixmsg.FixMessage) {
-	tags := extractAndSortTags(msg)
+	tags := fixtags.SortedTags(msg)
 	for _, tag := range tags {
 		value := msg.FixFragment[tag]
-		fmt.Printf("  Tag %d (%-20s): %s\n", tag, tagName(tag), value)
+		fmt.Printf("  Tag %d (%-20s): %s\n", tag, fixtags.TagName(tag, "Field"), value)
 	}
 }
 
@@ -115,51 +116,4 @@ func formatWireReadable(wire []byte) string {
 	}
 	sb.WriteString("\n")
 	return sb.String()
-}
-
-func extractAndSortTags(msg *fixmsg.FixMessage) []int {
-	tags := make([]int, 0, len(msg.FixFragment))
-	for tag := range msg.FixFragment {
-		tags = append(tags, tag)
-	}
-	// Simple numeric sort
-	for i := 0; i < len(tags); i++ {
-		for j := i + 1; j < len(tags); j++ {
-			if tags[j] < tags[i] {
-				tags[i], tags[j] = tags[j], tags[i]
-			}
-		}
-	}
-	return tags
-}
-
-var tagNames = map[int]string{
-	8:   "BeginString",
-	9:   "BodyLength",
-	10:  "CheckSum",
-	11:  "ClOrdID",
-	34:  "MsgSeqNum",
-	35:  "MsgType",
-	40:  "OrdType",
-	43:  "PossDupFlag",
-	44:  "Price",
-	49:  "SenderCompID",
-	52:  "SendingTime",
-	54:  "Side",
-	55:  "Symbol",
-	56:  "TargetCompID",
-	58:  "Text",
-	108: "HeartBtInt",
-	112: "TestReqID",
-	122: "OrigSendTime",
-	141: "ResetSeqNumFlag",
-	372: "RefMsgType",
-	373: "SessionRejectReason",
-}
-
-func tagName(tag int) string {
-	if name, ok := tagNames[tag]; ok {
-		return name
-	}
-	return "Field"
 }
