@@ -1,6 +1,7 @@
 package fixmsg
 
 import (
+	"bytes"
 	"fmt"
 	"sort"
 	"strconv"
@@ -59,11 +60,52 @@ func NewFixMessageFromMap(fields map[int]string) *FixMessage {
 // ToWire serialises the message to FIX wire-format bytes.
 // SetLenAndChecksum is called internally before serialisation.
 func (m *FixMessage) ToWire() ([]byte, error) {
-	m.SetLenAndChecksum()
 	if m.Codec != nil {
+		m.SetLenAndChecksum()
 		return m.Codec.Serialise(m)
 	}
-	return defaultSerialise(m)
+	body, err := buildBodyChecked(m)
+	if err != nil {
+		return nil, err
+	}
+	beginStr, _ := m.Get(TagBeginString)
+	bodyLen := len(body)
+
+	// Build "8=<BeginString>\x019=<BodyLength>\x01"
+	prefix := make([]byte, 0, len(beginStr)+24)
+	prefix = strconv.AppendInt(prefix, int64(TagBeginString), 10)
+	prefix = append(prefix, '=')
+	prefix = append(prefix, beginStr...)
+	prefix = append(prefix, '\x01')
+	prefix = strconv.AppendInt(prefix, int64(TagBodyLength), 10)
+	prefix = append(prefix, '=')
+	prefix = strconv.AppendInt(prefix, int64(bodyLen), 10)
+	prefix = append(prefix, '\x01')
+
+	chk := 0
+	for _, b := range prefix {
+		chk += int(b)
+	}
+	for _, b := range body {
+		chk += int(b)
+	}
+	chkMod := chk % 256
+	chkBytes := [3]byte{
+		'0' + byte(chkMod/100),
+		'0' + byte((chkMod/10)%10),
+		'0' + byte(chkMod%10),
+	}
+
+	m.Set(TagBodyLength, strconv.Itoa(bodyLen))
+	m.Set(TagCheckSum, string(chkBytes[:]))
+
+	out := make([]byte, 0, len(prefix)+len(body)+7)
+	out = append(out, prefix...)
+	out = append(out, body...)
+	out = append(out, '1', '0', '=')
+	out = append(out, chkBytes[:]...)
+	out = append(out, '\x01')
+	return out, nil
 }
 
 // LoadFix parses buf into m, replacing any existing tags.
@@ -103,16 +145,31 @@ func (m *FixMessage) SetLenAndChecksum() {
 	beginStr, _ := m.Get(TagBeginString)
 	bodyLen := len(body)
 
-	prefix := fmt.Sprintf("%d=%s\x01%d=%d\x01", TagBeginString, beginStr, TagBodyLength, bodyLen)
+	prefix := make([]byte, 0, len(beginStr)+24)
+	prefix = strconv.AppendInt(prefix, int64(TagBeginString), 10)
+	prefix = append(prefix, '=')
+	prefix = append(prefix, beginStr...)
+	prefix = append(prefix, '\x01')
+	prefix = strconv.AppendInt(prefix, int64(TagBodyLength), 10)
+	prefix = append(prefix, '=')
+	prefix = strconv.AppendInt(prefix, int64(bodyLen), 10)
+	prefix = append(prefix, '\x01')
+
 	chk := 0
-	for _, b := range []byte(prefix) {
+	for _, b := range prefix {
 		chk += int(b)
 	}
 	for _, b := range body {
 		chk += int(b)
 	}
+	chkMod := chk % 256
+	chkBytes := [3]byte{
+		'0' + byte(chkMod/100),
+		'0' + byte((chkMod/10)%10),
+		'0' + byte(chkMod%10),
+	}
 	m.Set(TagBodyLength, strconv.Itoa(bodyLen))
-	m.Set(TagCheckSum, fmt.Sprintf("%03d", chk%256))
+	m.Set(TagCheckSum, string(chkBytes[:]))
 }
 
 // Length returns the body byte count (tag 9). Calls SetLenAndChecksum if needed.
@@ -171,34 +228,26 @@ func (m *FixMessage) SetOrDelete(tag int, value string) {
 
 // ---- built-in (no-spec) serialiser / parser ----
 
-// defaultSerialise writes tags in canonical FIX order: header → body → trailer.
-func defaultSerialise(m *FixMessage) ([]byte, error) {
-	var buf strings.Builder
-	for _, tag := range sortedTags(m.FixFragment) {
-		if err := writeField(&buf, tag, m.FixFragment[tag]); err != nil {
-			return nil, err
-		}
-	}
-	return []byte(buf.String()), nil
-}
-
-func writeField(buf *strings.Builder, tag int, val any) error {
+// appendField appends "tag=val\x01" to dst.
+func appendField(dst []byte, tag int, val any) ([]byte, error) {
 	switch v := val.(type) {
 	case string:
-		buf.WriteString(strconv.Itoa(tag))
-		buf.WriteByte('=')
-		buf.WriteString(v)
-		buf.WriteByte('\x01')
+		dst = strconv.AppendInt(dst, int64(tag), 10)
+		dst = append(dst, '=')
+		dst = append(dst, v...)
+		dst = append(dst, '\x01')
 	case *RepeatingGroup:
-		buf.WriteString(strconv.Itoa(tag))
-		buf.WriteByte('=')
-		buf.WriteString(strconv.Itoa(v.Len()))
-		buf.WriteByte('\x01')
+		dst = strconv.AppendInt(dst, int64(tag), 10)
+		dst = append(dst, '=')
+		dst = strconv.AppendInt(dst, int64(v.Len()), 10)
+		dst = append(dst, '\x01')
 		for _, member := range v.Members {
+			var err error
 			if v.FirstTag != 0 {
 				if fv, ok := member[v.FirstTag]; ok {
-					if err := writeField(buf, v.FirstTag, fv); err != nil {
-						return err
+					dst, err = appendField(dst, v.FirstTag, fv)
+					if err != nil {
+						return nil, err
 					}
 				}
 			}
@@ -206,15 +255,16 @@ func writeField(buf *strings.Builder, tag int, val any) error {
 				if mt == v.FirstTag {
 					continue
 				}
-				if err := writeField(buf, mt, member[mt]); err != nil {
-					return err
+				dst, err = appendField(dst, mt, member[mt])
+				if err != nil {
+					return nil, err
 				}
 			}
 		}
 	default:
-		return fmt.Errorf("fixmsg: unsupported value type for tag %d: %T", tag, val)
+		return nil, fmt.Errorf("fixmsg: unsupported value type for tag %d: %T", tag, val)
 	}
-	return nil
+	return dst, nil
 }
 
 // defaultParse parses a SOH-delimited FIX buffer without repeating group support.
@@ -223,36 +273,68 @@ func defaultParse(buf []byte) (*FixMessage, error) {
 	if len(buf) == 0 {
 		return m, nil
 	}
-	s := string(buf)
-	for _, field := range strings.Split(s, "\x01") {
-		if field == "" {
+	pos := 0
+	for pos < len(buf) {
+		end := bytes.IndexByte(buf[pos:], '\x01')
+		var field []byte
+		if end < 0 {
+			field = buf[pos:]
+			pos = len(buf)
+		} else {
+			field = buf[pos : pos+end]
+			pos += end + 1
+		}
+		if len(field) == 0 {
 			continue
 		}
-		idx := strings.IndexByte(field, '=')
-		if idx < 0 {
-			return nil, fmt.Errorf("fixmsg: malformed field (no '='): %q", field)
+		eq := bytes.IndexByte(field, '=')
+		if eq < 0 {
+			return nil, fmt.Errorf("fixmsg: malformed field (no '='): %q", string(field))
 		}
-		tag, err := strconv.Atoi(field[:idx])
-		if err != nil {
+		tag, ok := parseTagBytes(field[:eq])
+		if !ok {
 			// Non-integer tag; skip (spec-less parser limitation).
 			continue
 		}
-		m.Set(tag, field[idx+1:])
+		m.Set(tag, string(field[eq+1:]))
 	}
 	return m, nil
+}
+
+func parseTagBytes(b []byte) (int, bool) {
+	if len(b) == 0 {
+		return 0, false
+	}
+	n := 0
+	for _, c := range b {
+		if c < '0' || c > '9' {
+			return 0, false
+		}
+		n = n*10 + int(c-'0')
+	}
+	return n, true
 }
 
 // buildBody returns wire bytes for all fields EXCEPT tags 8, 9, 10 in
 // canonical FIX order. Used for BodyLength and CheckSum calculation.
 func buildBody(m *FixMessage) []byte {
-	var buf strings.Builder
+	b, _ := buildBodyChecked(m)
+	return b
+}
+
+func buildBodyChecked(m *FixMessage) ([]byte, error) {
+	buf := make([]byte, 0, len(m.FixFragment)*16)
+	var err error
 	for _, tag := range sortedTags(m.FixFragment) {
 		if tag == TagBeginString || tag == TagBodyLength || tag == TagCheckSum {
 			continue
 		}
-		_ = writeField(&buf, tag, m.FixFragment[tag])
+		buf, err = appendField(buf, tag, m.FixFragment[tag])
+		if err != nil {
+			return nil, err
+		}
 	}
-	return []byte(buf.String())
+	return buf, nil
 }
 
 // sortedTags returns the tag numbers of f sorted in canonical FIX order.

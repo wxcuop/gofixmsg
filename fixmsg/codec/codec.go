@@ -5,10 +5,10 @@
 package codec
 
 import (
+	"bytes"
 	"fmt"
 	"sort"
 	"strconv"
-	"strings"
 
 	"github.com/wxcuop/gofixmsg/fixmsg"
 	"github.com/wxcuop/gofixmsg/fixmsg/spec"
@@ -67,8 +67,8 @@ func (c *Codec) Parse(buf []byte) (*fixmsg.FixMessage, error) {
 			limit = 6
 		}
 		for _, p := range pairs[:limit] {
-			if p[0] == "35" {
-				msgSpec = c.Spec.MessageByType(p[1])
+			if p.validTag && p.tag == 35 {
+				msgSpec = c.Spec.MessageByType(p.val)
 				break
 			}
 		}
@@ -77,23 +77,22 @@ func (c *Codec) Parse(buf []byte) (*fixmsg.FixMessage, error) {
 	msg := fixmsg.NewFixMessage()
 	if msgSpec == nil || c.noGroups {
 		for _, p := range pairs {
-			tag, err := strconv.Atoi(p[0])
-			if err != nil {
+			if !p.validTag {
 				continue
 			}
-			msg.Set(tag, p[1])
+			msg.Set(p.tag, p.val)
 		}
 		return msg, nil
 	}
 
 	i := 0
 	for i < len(pairs) {
-		tag, err := strconv.Atoi(pairs[i][0])
-		if err != nil {
+		if !pairs[i].validTag {
 			i++
 			continue
 		}
-		value := pairs[i][1]
+		tag := pairs[i].tag
+		value := pairs[i].val
 		if grpSpec, ok := msgSpec.Groups[tag]; ok {
 			count, err := strconv.Atoi(value)
 			if err != nil {
@@ -116,7 +115,7 @@ func (c *Codec) Parse(buf []byte) (*fixmsg.FixMessage, error) {
 	return msg, nil
 }
 
-func parseGroup(pairs [][2]string, offset int, rg *fixmsg.RepeatingGroup, grpSpec *spec.GroupSpec, count int) (int, int, error) {
+func parseGroup(pairs []rawField, offset int, rg *fixmsg.RepeatingGroup, grpSpec *spec.GroupSpec, count int) (int, int, error) {
 	if count < 0 {
 		return offset, 0, fmt.Errorf("codec: negative group %d count: %d", rg.NumberTag, count)
 	}
@@ -126,11 +125,11 @@ func parseGroup(pairs [][2]string, offset int, rg *fixmsg.RepeatingGroup, grpSpe
 	firstTag := grpSpec.FirstTag
 	var current fixmsg.FixFragment
 	for offset < len(pairs) {
-		tag, err := strconv.Atoi(pairs[offset][0])
-		if err != nil {
+		if !pairs[offset].validTag {
 			break
 		}
-		value := pairs[offset][1]
+		tag := pairs[offset].tag
+		value := pairs[offset].val
 		if tag == firstTag {
 			if current != nil {
 				rg.Members = append(rg.Members, current)
@@ -181,32 +180,36 @@ func (c *Codec) Serialise(msg *fixmsg.FixMessage) ([]byte, error) {
 	if sep == 0 {
 		sep = SOH
 	}
-	var buf strings.Builder
+	buf := make([]byte, 0, len(msg.FixFragment)*16)
+	var err error
 	for _, tag := range sortedTagsOf(msg.FixFragment) {
-		if err := writeVal(&buf, tag, msg.FixFragment[tag], sep); err != nil {
+		buf, err = appendVal(buf, tag, msg.FixFragment[tag], sep)
+		if err != nil {
 			return nil, fmt.Errorf("codec: serialise tag %d: %w", tag, err)
 		}
 	}
-	return []byte(buf.String()), nil
+	return buf, nil
 }
 
-func writeVal(buf *strings.Builder, tag int, val any, sep byte) error {
+func appendVal(dst []byte, tag int, val any, sep byte) ([]byte, error) {
 	switch v := val.(type) {
 	case string:
-		buf.WriteString(strconv.Itoa(tag))
-		buf.WriteByte(Delimiter)
-		buf.WriteString(v)
-		buf.WriteByte(sep)
+		dst = strconv.AppendInt(dst, int64(tag), 10)
+		dst = append(dst, Delimiter)
+		dst = append(dst, v...)
+		dst = append(dst, sep)
 	case *fixmsg.RepeatingGroup:
-		buf.WriteString(strconv.Itoa(tag))
-		buf.WriteByte(Delimiter)
-		buf.WriteString(strconv.Itoa(v.Len()))
-		buf.WriteByte(sep)
+		dst = strconv.AppendInt(dst, int64(tag), 10)
+		dst = append(dst, Delimiter)
+		dst = strconv.AppendInt(dst, int64(v.Len()), 10)
+		dst = append(dst, sep)
 		for _, member := range v.Members {
+			var err error
 			if v.FirstTag != 0 {
 				if fv, ok := member[v.FirstTag]; ok {
-					if err := writeVal(buf, v.FirstTag, fv, sep); err != nil {
-						return err
+					dst, err = appendVal(dst, v.FirstTag, fv, sep)
+					if err != nil {
+						return nil, err
 					}
 				}
 			}
@@ -214,32 +217,69 @@ func writeVal(buf *strings.Builder, tag int, val any, sep byte) error {
 				if mt == v.FirstTag {
 					continue
 				}
-				if err := writeVal(buf, mt, member[mt], sep); err != nil {
-					return err
+				dst, err = appendVal(dst, mt, member[mt], sep)
+				if err != nil {
+					return nil, err
 				}
 			}
 		}
 	default:
-		return fmt.Errorf("unsupported value type %T for tag %d", val, tag)
+		return nil, fmt.Errorf("unsupported value type %T for tag %d", val, tag)
 	}
-	return nil
+	return dst, nil
 }
 
-func tokenise(buf []byte, delimiter, separator byte) ([][2]string, error) {
-	s := string(buf)
-	fields := strings.Split(s, string(separator))
-	pairs := make([][2]string, 0, len(fields))
-	for _, field := range fields {
-		if field == "" {
+type rawField struct {
+	tag      int
+	val      string
+	validTag bool
+}
+
+func tokenise(buf []byte, delimiter, separator byte) ([]rawField, error) {
+	if len(buf) == 0 {
+		return nil, nil
+	}
+	pairs := make([]rawField, 0, bytes.Count(buf, []byte{separator})+1)
+	pos := 0
+	for pos < len(buf) {
+		end := bytes.IndexByte(buf[pos:], separator)
+		var field []byte
+		if end < 0 {
+			field = buf[pos:]
+			pos = len(buf)
+		} else {
+			field = buf[pos : pos+end]
+			pos += end + 1
+		}
+		if len(field) == 0 {
 			continue
 		}
-		idx := strings.IndexByte(field, delimiter)
-		if idx < 0 {
-			return nil, fmt.Errorf("malformed field (no %q): %q", delimiter, field)
+		eq := bytes.IndexByte(field, delimiter)
+		if eq < 0 {
+			return nil, fmt.Errorf("malformed field (no %q): %q", delimiter, string(field))
 		}
-		pairs = append(pairs, [2]string{field[:idx], field[idx+1:]})
+		tag, ok := parseTagBytes(field[:eq])
+		pairs = append(pairs, rawField{
+			tag:      tag,
+			val:      string(field[eq+1:]),
+			validTag: ok,
+		})
 	}
 	return pairs, nil
+}
+
+func parseTagBytes(b []byte) (int, bool) {
+	if len(b) == 0 {
+		return 0, false
+	}
+	n := 0
+	for _, c := range b {
+		if c < '0' || c > '9' {
+			return 0, false
+		}
+		n = n*10 + int(c-'0')
+	}
+	return n, true
 }
 
 func sortedTagsOf(f fixmsg.FixFragment) []int {
