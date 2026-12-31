@@ -2,6 +2,13 @@
 
 All notable changes to GoFixMsg are documented in this file.
 
+## [v0.2.0] - 2026-12-31
+
+- **Sprint 18**: Added high-throughput append-only `store.FileStore` (passing `RunStoreContractTests`) with reopen persistence and benchmarks.
+- **Sprint 17**: Added automatic Session Reject (`35=3`) on validation failure, `MaxSendingTimeDrift` / `PossDupFlag` / `OrigSendingTime` checks (`engine/timecheck.go`), and `FIXT.1.1` + `DefaultApplVerID (1137)` support.
+- **Sprint 16**: Optimized `fixmsg.ToWire`, `defaultParse`, and `fixmsg/codec` (`Parse`/`Serialise`) hot paths (2.4x faster `ToWire`, 65% fewer allocations).
+- **Sprint 15**: Updated `golang.org/x/crypto` to clear all Dependabot alerts, bumped GitHub Actions workflows to Node 24-native versions, and refreshed `README.md`.
+
 ## [v0.1.0] - 2026-12-30
 
 - **Sprint 14**: Added `.github/workflows/release.yml` for automated GitHub Releases on `v*` tags and finalized `v0.1.0` changelog.
