@@ -22,6 +22,7 @@
 <h3 id="pkg-index">Index</h3>
 <ul>
   <li><a href="#IsAdminMessageType">func IsAdminMessageType(msgType string) bool</a></li>
+  <li><a href="#NewBusinessMessageRejectMessage">func NewBusinessMessageRejectMessage(sender, target string, refSeqNum int, refMsgType string, rejectReason int, ...) *fixmsg.FixMessage</a></li>
   <li><a href="#NewHeartbeatMessage">func NewHeartbeatMessage(sender, target string) *fixmsg.FixMessage</a></li>
   <li><a href="#NewLogonMessage">func NewLogonMessage(sender, target string) *fixmsg.FixMessage</a></li>
   <li><a href="#NewLogoutMessage">func NewLogoutMessage(sender, target string) *fixmsg.FixMessage</a></li>
@@ -54,6 +55,7 @@
           <li><a href="#Processor.Process">func (p *Processor) Process(m *fixmsg.FixMessage) error</a></li>
           <li><a href="#Processor.Register">func (p *Processor) Register(msgType string, fn func(*fixmsg.FixMessage) error)</a></li>
           <li><a href="#Processor.RegisterWithFromApp">func (p *Processor) RegisterWithFromApp(msgType string, sessionID string, fn func(*fixmsg.FixMessage) error)</a></li>
+          <li><a href="#Processor.SetAppSpec">func (p *Processor) SetAppSpec(s *spec.FixSpec)</a></li>
           <li><a href="#Processor.SetApplication">func (p *Processor) SetApplication(app Application)</a></li>
           <li><a href="#Processor.SetGetSessionIDFn">func (p *Processor) SetGetSessionIDFn(fn func() string)</a></li>
           <li><a href="#Processor.SetLogger">func (p *Processor) SetLogger(l *slog.Logger)</a></li>
@@ -74,6 +76,10 @@
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">IsAdminMessageType</span><span class="p">(</span><span class="nx">msgType</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a></pre>
   <p>IsAdminMessageType checks if a message is an admin message based on MsgType (tag 35).
+<h4 id="NewBusinessMessageRejectMessage">func NewBusinessMessageRejectMessage</h4>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewBusinessMessageRejectMessage</span><span class="p">(</span><span class="nx">sender</span><span class="p">,</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">refSeqNum</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><span class="nx">refMsgType</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">rejectReason</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#FixMessage"><span class="nx">FixMessage</span></a></pre>
+  <p>NewBusinessMessageRejectMessage creates a BusinessMessageReject message (MsgType=j).
 <h4 id="NewHeartbeatMessage">func NewHeartbeatMessage</h4>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewHeartbeatMessage</span><span class="p">(</span><span class="nx">sender</span><span class="p">,</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#FixMessage"><span class="nx">FixMessage</span></a></pre>
@@ -179,6 +185,11 @@ This avoids circular dependencies between engine and handler packages.
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="o">*</span><a href="#Processor"><span class="nx">Processor</span></a><span class="p">)</span><span class="w"> </span><span class="nf">RegisterWithFromApp</span><span class="p">(</span><span class="nx">msgType</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">fn</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="o">*</span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
   <p>RegisterWithFromApp wraps a handler to automatically call FromApp for non-admin messages.
+<h5 id="Processor.SetAppSpec">func (*Processor) SetAppSpec</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="o">*</span><a href="#Processor"><span class="nx">Processor</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetAppSpec</span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="../../fixmsg/spec"><span class="nx">spec</span></a><span class="p">.</span><a href="../../fixmsg/spec#FixSpec"><span class="nx">FixSpec</span></a><span class="p">)</span></pre>
+  <p>SetAppSpec sets the application-layer FIX dictionary spec (e.g., FIX50SP2)
+used for non-admin messages when split from the transport spec (FIXT11).
 <h5 id="Processor.SetApplication">func (*Processor) SetApplication</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="o">*</span><a href="#Processor"><span class="nx">Processor</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetApplication</span><span class="p">(</span><span class="nx">app</span><span class="w"> </span><a href="#Application"><span class="nx">Application</span></a><span class="p">)</span></pre>

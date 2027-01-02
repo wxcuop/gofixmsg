@@ -53,6 +53,7 @@ sub-package; QuickFIX XML specification loading by <a href="https://pkg.go.dev/f
           <li><a href="#FixMessage.Checksum">func (m *FixMessage) Checksum() string</a></li>
           <li><a href="#FixMessage.Length">func (m *FixMessage) Length() int</a></li>
           <li><a href="#FixMessage.LoadFix">func (m *FixMessage) LoadFix(buf []byte) error</a></li>
+          <li><a href="#FixMessage.Reset">func (m *FixMessage) Reset()</a></li>
           <li><a href="#FixMessage.SetLenAndChecksum">func (m *FixMessage) SetLenAndChecksum()</a></li>
           <li><a href="#FixMessage.SetOrDelete">func (m *FixMessage) SetOrDelete(tag int, value string)</a></li>
           <li><a href="#FixMessage.TagContains">func (m *FixMessage) TagContains(tag int, value string, caseInsensitive bool) bool</a></li>
@@ -242,6 +243,10 @@ Calls SetLenAndChecksum if tag 10 is not already set.
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><span class="nf">LoadFix</span><span class="p">(</span><span class="nx">buf</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
   <p>LoadFix parses buf into m, replacing any existing tags.
 Uses m.Codec when set, otherwise the built-in default (no repeating groups).
+<h5 id="FixMessage.Reset">func (*FixMessage) Reset</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Reset</span><span class="p">()</span></pre>
+  <p>Reset clears all tags and resets metadata so m can be reused without reallocating.
 <h5 id="FixMessage.SetLenAndChecksum">func (*FixMessage) SetLenAndChecksum</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetLenAndChecksum</span><span class="p">()</span></pre>

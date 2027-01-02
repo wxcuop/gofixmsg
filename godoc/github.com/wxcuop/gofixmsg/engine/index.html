@@ -70,6 +70,7 @@
           <li><a href="#FixEngine.SetReconnectParams">func (e *FixEngine) SetReconnectParams(initial, max time.Duration, enable bool)</a></li>
           <li><a href="#FixEngine.SetSessionID">func (e *FixEngine) SetSessionID(sid string)</a></li>
           <li><a href="#FixEngine.SetSpec">func (e *FixEngine) SetSpec(s *spec.FixSpec)</a></li>
+          <li><a href="#FixEngine.SetSpecs">func (e *FixEngine) SetSpecs(transportSpec, appSpec *spec.FixSpec)</a></li>
           <li><a href="#FixEngine.SetupComponents">func (e *FixEngine) SetupComponents(sm *state.StateMachine, st store.Store)</a></li>
           <li><a href="#FixEngine.StartScheduler">func (e *FixEngine) StartScheduler()</a></li>
           <li><a href="#FixEngine.StopScheduler">func (e *FixEngine) StopScheduler()</a></li>
@@ -230,6 +231,8 @@ to engine/handler so both packages share one canonical interface definition.
 </span><span class="w">	</span><span id="FixEngine.Config"><span class="nx">Config</span></span><span class="w"> </span><a href="../scheduler"><span class="nx">scheduler</span></a><span class="p">.</span><a href="../scheduler#ConfigReader"><span class="nx">ConfigReader</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// optional QuickFIX XML spec for codec &amp; validation</span><span class="w">
 </span><span class="w">	</span><span id="FixEngine.Spec"><span class="nx">Spec</span></span><span class="w"> </span><span class="o">*</span><a href="../fixmsg/spec"><span class="nx">spec</span></a><span class="p">.</span><a href="../fixmsg/spec#FixSpec"><span class="nx">FixSpec</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// optional application-layer QuickFIX XML spec (e.g., FIX50SP2)</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.AppSpec"><span class="nx">AppSpec</span></span><span class="w"> </span><span class="o">*</span><a href="../fixmsg/spec"><span class="nx">spec</span></a><span class="p">.</span><a href="../fixmsg/spec#FixSpec"><span class="nx">FixSpec</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// EnforceSeqNum enables inbound MsgSeqNum validation and gap recovery</span><span class="w">
 </span><span class="w">	</span><span id="FixEngine.EnforceSeqNum"><span class="nx">EnforceSeqNum</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// AcceptorMode enables automatic Logon reply on inbound Logon</span><span class="w">
@@ -341,6 +344,10 @@ A duration &lt;= 0 disables SendingTime and PossDupFlag/OrigSendingTime checks.
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetSpec</span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg/spec"><span class="nx">spec</span></a><span class="p">.</span><a href="../fixmsg/spec#FixSpec"><span class="nx">FixSpec</span></a><span class="p">)</span></pre>
   <p>SetSpec configures the QuickFIX XML spec on the engine, processor, and session codec.
+<h5 id="FixEngine.SetSpecs">func (*FixEngine) SetSpecs</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetSpecs</span><span class="p">(</span><span class="nx">transportSpec</span><span class="p">,</span><span class="w"> </span><span class="nx">appSpec</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg/spec"><span class="nx">spec</span></a><span class="p">.</span><a href="../fixmsg/spec#FixSpec"><span class="nx">FixSpec</span></a><span class="p">)</span></pre>
+  <p>SetSpecs configures split transport (e.g. FIXT11) and application (e.g. FIX50SP2) specs.
 <h5 id="FixEngine.SetupComponents">func (*FixEngine) SetupComponents</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetupComponents</span><span class="p">(</span><span class="nx">sm</span><span class="w"> </span><span class="o">*</span><a href="../state"><span class="nx">state</span></a><span class="p">.</span><a href="../state#StateMachine"><span class="nx">StateMachine</span></a><span class="p">,</span><span class="w"> </span><span class="nx">st</span><span class="w"> </span><a href="../store"><span class="nx">store</span></a><span class="p">.</span><a href="../store#Store"><span class="nx">Store</span></a><span class="p">)</span></pre>
