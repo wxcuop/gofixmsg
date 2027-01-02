@@ -3,6 +3,7 @@ package network
 import (
 	"bufio"
 	"net"
+	"sync"
 	"time"
 )
 
@@ -12,6 +13,7 @@ type Conn struct {
 	underlying net.Conn
 	reader     *bufio.Reader
 	writer     *bufio.Writer
+	writeMu    sync.Mutex
 	bufSize    int
 }
 
@@ -28,6 +30,8 @@ func NewConn(nc net.Conn) *Conn {
 
 // Send writes data to the connection and flushes the buffer.
 func (c *Conn) Send(data []byte) error {
+	c.writeMu.Lock()
+	defer c.writeMu.Unlock()
 	if _, err := c.writer.Write(data); err != nil {
 		return err
 	}
@@ -37,11 +41,15 @@ func (c *Conn) Send(data []byte) error {
 // Write writes data to the connection buffer (satisfies io.Writer).
 // Data is buffered; call Flush or Send to ensure delivery.
 func (c *Conn) Write(p []byte) (int, error) {
+	c.writeMu.Lock()
+	defer c.writeMu.Unlock()
 	return c.writer.Write(p)
 }
 
 // Flush flushes the write buffer.
 func (c *Conn) Flush() error {
+	c.writeMu.Lock()
+	defer c.writeMu.Unlock()
 	return c.writer.Flush()
 }
 
