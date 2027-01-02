@@ -62,6 +62,8 @@ type FixEngine struct {
 	Config scheduler.ConfigReader
 	// optional QuickFIX XML spec for codec & validation
 	Spec *spec.FixSpec
+	// optional application-layer QuickFIX XML spec (e.g., FIX50SP2)
+	AppSpec *spec.FixSpec
 	// EnforceSeqNum enables inbound MsgSeqNum validation and gap recovery
 	EnforceSeqNum bool
 	// AcceptorMode enables automatic Logon reply on inbound Logon
@@ -95,6 +97,29 @@ func (e *FixEngine) SetSpec(s *spec.FixSpec) {
 	e.attachMu.Unlock()
 	if sess != nil && s != nil {
 		sess.SetCodec(codec.New(s))
+	}
+}
+
+// SetSpecs configures split transport (e.g. FIXT11) and application (e.g. FIX50SP2) specs.
+func (e *FixEngine) SetSpecs(transportSpec, appSpec *spec.FixSpec) {
+	e.Spec = transportSpec
+	e.AppSpec = appSpec
+	if e.Proc != nil {
+		e.Proc.SetSpec(transportSpec)
+		e.Proc.SetAppSpec(appSpec)
+		if transportSpec != nil || appSpec != nil {
+			e.Proc.SetValidateFunc(codec.ValidateMessage)
+		}
+	}
+	codecSpec := appSpec
+	if codecSpec == nil {
+		codecSpec = transportSpec
+	}
+	e.attachMu.Lock()
+	sess := e.Session
+	e.attachMu.Unlock()
+	if sess != nil && codecSpec != nil {
+		sess.SetCodec(codec.New(codecSpec))
 	}
 }
 

@@ -170,3 +170,54 @@ func TestFIXT11_DefaultApplVerID(t *testing.T) {
 	require.Equal(t, "FIXT.1.1", bs)
 	require.Equal(t, "9", applVer)
 }
+
+func TestSplitSpecs_And_BusinessMessageReject(t *testing.T) {
+	transportSpec := &spec.FixSpec{
+		MessagesByType: map[string]*spec.MessageSpec{
+			"A": {MsgType: "A"},
+		},
+	}
+	appSpec := &spec.FixSpec{
+		Tags: map[int]*spec.FixTag{
+			55: {Number: 55, Name: "Symbol", Type: "STRING"},
+		},
+		MessagesByType: map[string]*spec.MessageSpec{
+			"D": {
+				MsgType:      "D",
+				RequiredTags: map[int]struct{}{55: {}},
+			},
+		},
+	}
+
+	eng := engine.NewFixEngine(nil)
+	eng.SetupComponents(state.NewStateMachine(), nil)
+	eng.SetSpecs(transportSpec, appSpec)
+	eng.Proc.Register("D", func(m *fixmsg.FixMessage) error { return nil })
+
+	// Valid app message against appSpec
+	okOrder := fixmsg.NewFixMessageFromMap(map[int]string{
+		fixmsg.TagBeginString:  "FIXT.1.1",
+		fixmsg.TagBodyLength:   "10",
+		fixmsg.TagMsgType:      "D",
+		fixmsg.TagSenderCompID: "CL",
+		fixmsg.TagTargetCompID: "SV",
+		fixmsg.TagMsgSeqNum:    "1",
+		fixmsg.TagSendingTime:  "20270101-12:00:00.000",
+		fixmsg.TagSymbol:       "AAPL",
+		fixmsg.TagCheckSum:     "000",
+	})
+	require.NoError(t, eng.HandleIncoming(okOrder))
+
+	// Missing required tag 55 in appSpec -> fails validation
+	badOrder := fixmsg.NewFixMessageFromMap(map[int]string{
+		fixmsg.TagBeginString:  "FIXT.1.1",
+		fixmsg.TagBodyLength:   "10",
+		fixmsg.TagMsgType:      "D",
+		fixmsg.TagSenderCompID: "CL",
+		fixmsg.TagTargetCompID: "SV",
+		fixmsg.TagMsgSeqNum:    "2",
+		fixmsg.TagSendingTime:  "20270101-12:00:00.000",
+		fixmsg.TagCheckSum:     "000",
+	})
+	require.Error(t, eng.HandleIncoming(badOrder))
+}

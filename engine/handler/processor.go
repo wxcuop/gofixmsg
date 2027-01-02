@@ -15,6 +15,7 @@ type Processor struct {
 	h              map[string]func(*fixmsg.FixMessage) error
 	app            Application
 	spec           *spec.FixSpec
+	appSpec        *spec.FixSpec
 	validateFn     func(*fixmsg.FixMessage, *spec.FixSpec) error
 	logger         *slog.Logger
 	getSessionIDFn func() string // callback to get current session ID for app callbacks
@@ -48,6 +49,12 @@ func (p *Processor) SetGetSessionIDFn(fn func() string) {
 // SetSpec sets the FIX dictionary spec for validation.
 func (p *Processor) SetSpec(s *spec.FixSpec) {
 	p.spec = s
+}
+
+// SetAppSpec sets the application-layer FIX dictionary spec (e.g., FIX50SP2)
+// used for non-admin messages when split from the transport spec (FIXT11).
+func (p *Processor) SetAppSpec(s *spec.FixSpec) {
+	p.appSpec = s
 }
 
 // SetValidateFunc sets the validation function
@@ -121,10 +128,15 @@ func (p *Processor) RegisterWithFromApp(msgType string, sessionID string, fn fun
 }
 
 func (p *Processor) Process(m *fixmsg.FixMessage) error {
+	mt, _ := m.Get(35)
 	// Validate message structure and dictionary if provided
 	var validateErr error
 	if p.validateFn != nil {
-		validateErr = p.validateFn(m, p.spec)
+		s := p.spec
+		if mt != "" && !IsAdminMessageType(mt) && p.appSpec != nil {
+			s = p.appSpec
+		}
+		validateErr = p.validateFn(m, s)
 	}
 	if validateErr != nil {
 		p.getLogger().Error("validation failed", "msgType", m.FixFragment[35], "error", validateErr)
@@ -141,7 +153,6 @@ func (p *Processor) Process(m *fixmsg.FixMessage) error {
 		return fmt.Errorf("validation failed: %w", validateErr)
 	}
 
-	mt, _ := m.Get(35)
 	if mt == "" {
 		return fmt.Errorf("missing MsgType")
 	}

@@ -52,7 +52,8 @@ func (c *Codec) Parse(buf []byte) (*fixmsg.FixMessage, error) {
 	if sep == 0 {
 		sep = SOH
 	}
-	pairs, err := tokenise(buf, Delimiter, sep)
+	var stackBuf [32]rawField
+	pairs, err := tokeniseInto(stackBuf[:0], buf, Delimiter, sep)
 	if err != nil {
 		return nil, fmt.Errorf("codec: parse: %w", err)
 	}
@@ -75,6 +76,7 @@ func (c *Codec) Parse(buf []byte) (*fixmsg.FixMessage, error) {
 	}
 
 	msg := fixmsg.NewFixMessage()
+	msg.FixFragment = make(fixmsg.FixFragment, len(pairs))
 	if msgSpec == nil || c.noGroups {
 		for _, p := range pairs {
 			if !p.validTag {
@@ -235,11 +237,10 @@ type rawField struct {
 	validTag bool
 }
 
-func tokenise(buf []byte, delimiter, separator byte) ([]rawField, error) {
+func tokeniseInto(pairs []rawField, buf []byte, delimiter, separator byte) ([]rawField, error) {
 	if len(buf) == 0 {
-		return nil, nil
+		return pairs, nil
 	}
-	pairs := make([]rawField, 0, bytes.Count(buf, []byte{separator})+1)
 	pos := 0
 	for pos < len(buf) {
 		end := bytes.IndexByte(buf[pos:], separator)

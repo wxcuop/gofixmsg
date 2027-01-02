@@ -56,3 +56,16 @@ func BenchmarkFixMessageLoadFix(b *testing.B) {
 		}
 	}
 }
+
+func TestFixMessage_Reset(t *testing.T) {
+	m := fixmsg.NewFixMessageFromMap(map[int]string{
+		fixmsg.TagBeginString: "FIX.4.4",
+		fixmsg.TagMsgType:     "D",
+	})
+	m.Direction = 1
+	m.RawMessage = []byte("raw")
+	m.Reset()
+	if len(m.FixFragment) != 0 || len(m.RawMessage) != 0 || m.Direction != -1 {
+		t.Fatalf("Reset did not clear message: %+v", m)
+	}
+}

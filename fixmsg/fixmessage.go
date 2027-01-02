@@ -108,18 +108,25 @@ func (m *FixMessage) ToWire() ([]byte, error) {
 	return out, nil
 }
 
+// Reset clears all tags and resets metadata so m can be reused without reallocating.
+func (m *FixMessage) Reset() {
+	clear(m.FixFragment)
+	m.RawMessage = m.RawMessage[:0]
+	m.Direction = -1
+}
+
 // LoadFix parses buf into m, replacing any existing tags.
 // Uses m.Codec when set, otherwise the built-in default (no repeating groups).
 func (m *FixMessage) LoadFix(buf []byte) error {
-	var (
-		parsed *FixMessage
-		err    error
-	)
-	if m.Codec != nil {
-		parsed, err = m.Codec.Parse(buf)
-	} else {
-		parsed, err = defaultParse(buf)
+	if m.Codec == nil {
+		clear(m.FixFragment)
+		if err := defaultParseInto(m, buf); err != nil {
+			return fmt.Errorf("fixmsg: LoadFix: %w", err)
+		}
+		m.RawMessage = append(m.RawMessage[:0], buf...)
+		return nil
 	}
+	parsed, err := m.Codec.Parse(buf)
 	if err != nil {
 		return fmt.Errorf("fixmsg: LoadFix: %w", err)
 	}
@@ -127,7 +134,7 @@ func (m *FixMessage) LoadFix(buf []byte) error {
 	for k, v := range parsed.FixFragment {
 		m.FixFragment[k] = v
 	}
-	m.RawMessage = append([]byte(nil), buf...)
+	m.RawMessage = append(m.RawMessage[:0], buf...)
 	return nil
 }
 
@@ -270,8 +277,15 @@ func appendField(dst []byte, tag int, val any) ([]byte, error) {
 // defaultParse parses a SOH-delimited FIX buffer without repeating group support.
 func defaultParse(buf []byte) (*FixMessage, error) {
 	m := NewFixMessage()
+	if err := defaultParseInto(m, buf); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func defaultParseInto(m *FixMessage, buf []byte) error {
 	if len(buf) == 0 {
-		return m, nil
+		return nil
 	}
 	pos := 0
 	for pos < len(buf) {
@@ -289,7 +303,7 @@ func defaultParse(buf []byte) (*FixMessage, error) {
 		}
 		eq := bytes.IndexByte(field, '=')
 		if eq < 0 {
-			return nil, fmt.Errorf("fixmsg: malformed field (no '='): %q", string(field))
+			return fmt.Errorf("fixmsg: malformed field (no '='): %q", string(field))
 		}
 		tag, ok := parseTagBytes(field[:eq])
 		if !ok {
@@ -298,7 +312,7 @@ func defaultParse(buf []byte) (*FixMessage, error) {
 		}
 		m.Set(tag, string(field[eq+1:]))
 	}
-	return m, nil
+	return nil
 }
 
 func parseTagBytes(b []byte) (int, bool) {

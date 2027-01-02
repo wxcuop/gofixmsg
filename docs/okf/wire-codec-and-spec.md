@@ -4,7 +4,7 @@ title: Wire Codec & QuickFIX Spec
 description: FIX message representation, repeating groups, SOH wire codec, and QuickFIX XML data dictionary loading.
 resource: fixmsg/wire-codec
 tags: [fixmsg, codec, spec, repeating-group, wire]
-timestamp: 2026-12-31T05:05:02Z
+timestamp: 2027-01-02T00:31:58Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active

@@ -98,3 +98,27 @@ func NewRejectMessage(sender, target string, refSeqNum, refTagID int, refMsgType
 	m.SetLenAndChecksum()
 	return m
 }
+
+// NewBusinessMessageRejectMessage creates a BusinessMessageReject message (MsgType=j).
+func NewBusinessMessageRejectMessage(sender, target string, refSeqNum int, refMsgType string, rejectReason int, text string) *fixmsg.FixMessage {
+	m := fixmsg.NewFixMessageFromMap(map[int]string{
+		8:  "FIX.4.4",
+		35: "j",
+		49: sender,
+		56: target,
+	})
+	if refSeqNum > 0 {
+		m.Set(45, strconv.Itoa(refSeqNum))
+	}
+	if refMsgType != "" {
+		m.Set(372, refMsgType)
+	}
+	if rejectReason >= 0 {
+		m.Set(380, strconv.Itoa(rejectReason))
+	}
+	if text != "" {
+		m.Set(58, text)
+	}
+	m.SetLenAndChecksum()
+	return m
+}
