@@ -4,11 +4,16 @@ import (
 	"bufio"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
+
+const seqRecordSize = 256
 
 type fileMsgKey struct {
 	BeginString  string
@@ -24,14 +29,16 @@ type fileSeqPair struct {
 
 // FileStore is a high-throughput append-only file-backed Store implementation.
 // Messages are appended to messages.jsonl and indexed in memory for O(1) lookup;
-// sequence numbers are persisted atomically to seqnums.json.
+// sequence numbers are persisted via fixed-width 256-byte WriteAt records in seqnums.dat.
 type FileStore struct {
-	mu      sync.RWMutex
-	dir     string
-	msgFile *os.File
-	msgs    map[fileMsgKey]*Message
-	seqs    map[string]fileSeqPair
-	inited  bool
+	mu       sync.RWMutex
+	dir      string
+	msgFile  *os.File
+	seqFile  *os.File
+	msgs     map[fileMsgKey]*Message
+	seqs     map[string]fileSeqPair
+	seqSlots map[string]int
+	inited   bool
 }
 
 // NewFileStore returns an uninitialized FileStore. Call Init(dir) before use.
@@ -39,7 +46,7 @@ func NewFileStore() *FileStore {
 	return &FileStore{}
 }
 
-// Init opens or creates the store directory, replays messages.jsonl, and loads seqnums.json.
+// Init opens or creates the store directory, replays messages.jsonl, and loads seqnums.dat.
 func (f *FileStore) Init(dir string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -51,60 +58,105 @@ func (f *FileStore) Init(dir string) error {
 		return err
 	}
 
-	msgs := make(map[fileMsgKey]*Message)
-	msgPath := filepath.Join(dir, "messages.jsonl")
-	if rf, err := os.Open(msgPath); err == nil {
-		scanner := bufio.NewScanner(rf)
-		scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
-		for scanner.Scan() {
-			line := scanner.Bytes()
-			if len(line) == 0 {
-				continue
-			}
-			var m Message
-			if uerr := json.Unmarshal(line, &m); uerr == nil {
-				key := fileMsgKey{
-					BeginString:  m.BeginString,
-					SenderCompID: m.SenderCompID,
-					TargetCompID: m.TargetCompID,
-					MsgSeqNum:    m.MsgSeqNum,
-				}
-				cp := m
-				cp.Body = append([]byte(nil), m.Body...)
-				msgs[key] = &cp
-			}
-		}
-		_ = rf.Close()
-		if serr := scanner.Err(); serr != nil {
-			return serr
-		}
-	} else if !os.IsNotExist(err) {
-		return err
-	}
-
-	seqs := make(map[string]fileSeqPair)
-	seqPath := filepath.Join(dir, "seqnums.json")
-	if data, err := os.ReadFile(seqPath); err == nil {
-		if len(data) > 0 {
-			if uerr := json.Unmarshal(data, &seqs); uerr != nil {
-				return uerr
-			}
-		}
-	} else if !os.IsNotExist(err) {
-		return err
-	}
-
-	mf, err := os.OpenFile(msgPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
+	msgs, err := loadMessagesJSONL(filepath.Join(dir, "messages.jsonl"))
 	if err != nil {
+		return err
+	}
+
+	seqDatPath := filepath.Join(dir, "seqnums.dat")
+	sf, err := os.OpenFile(seqDatPath, os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		return err
+	}
+
+	seqs, seqSlots, err := loadSeqDat(sf)
+	if err != nil {
+		_ = sf.Close()
+		return err
+	}
+
+	if len(seqs) == 0 {
+		seqJSONPath := filepath.Join(dir, "seqnums.json")
+		if data, rerr := os.ReadFile(seqJSONPath); rerr == nil && len(data) > 0 {
+			_ = json.Unmarshal(data, &seqs)
+		}
+	}
+
+	mf, err := os.OpenFile(filepath.Join(dir, "messages.jsonl"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
+	if err != nil {
+		_ = sf.Close()
 		return err
 	}
 
 	f.dir = dir
 	f.msgFile = mf
+	f.seqFile = sf
 	f.msgs = msgs
 	f.seqs = seqs
+	f.seqSlots = seqSlots
 	f.inited = true
 	return nil
+}
+
+func loadMessagesJSONL(msgPath string) (map[fileMsgKey]*Message, error) {
+	msgs := make(map[fileMsgKey]*Message)
+	rf, err := os.Open(msgPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return msgs, nil
+		}
+		return nil, err
+	}
+	defer rf.Close()
+
+	scanner := bufio.NewScanner(rf)
+	scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+	for scanner.Scan() {
+		line := scanner.Bytes()
+		if len(line) == 0 {
+			continue
+		}
+		var m Message
+		if uerr := json.Unmarshal(line, &m); uerr == nil {
+			key := fileMsgKey{
+				BeginString:  m.BeginString,
+				SenderCompID: m.SenderCompID,
+				TargetCompID: m.TargetCompID,
+				MsgSeqNum:    m.MsgSeqNum,
+			}
+			cp := m
+			cp.Body = append([]byte(nil), m.Body...)
+			msgs[key] = &cp
+		}
+	}
+	return msgs, scanner.Err()
+}
+
+func loadSeqDat(sf *os.File) (map[string]fileSeqPair, map[string]int, error) {
+	seqs := make(map[string]fileSeqPair)
+	slots := make(map[string]int)
+	var rec [seqRecordSize]byte
+	slot := 0
+	for {
+		n, err := io.ReadFull(sf, rec[:])
+		if err == io.EOF || err == io.ErrUnexpectedEOF {
+			break
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+		if n == seqRecordSize {
+			outSeq, err1 := strconv.Atoi(strings.TrimSpace(string(rec[0:10])))
+			inSeq, err2 := strconv.Atoi(strings.TrimSpace(string(rec[11:21])))
+			sid := strings.TrimRight(string(rec[22:255]), " \x00")
+			if err1 == nil && err2 == nil && sid != "" {
+				seqs[sid] = fileSeqPair{OutSeq: outSeq, InSeq: inSeq}
+				slots[sid] = slot
+			}
+		}
+		slot++
+	}
+	return seqs, slots, nil
 }
 
 // SaveMessage appends m to messages.jsonl and updates the in-memory index.
@@ -165,25 +217,46 @@ func (f *FileStore) GetMessage(begin, sender, target string, seq int) (*Message,
 	return &cp, nil
 }
 
-// SaveSessionSeq atomically persists the sequence numbers for sessionID.
+// SaveSessionSeq persists the sequence numbers for sessionID via a single WriteAt syscall.
 func (f *FileStore) SaveSessionSeq(sessionID string, outSeq int, inSeq int) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	if !f.inited {
+	if !f.inited || f.seqFile == nil {
 		return errors.New("filestore: not initialized")
 	}
 	f.seqs[sessionID] = fileSeqPair{OutSeq: outSeq, InSeq: inSeq}
-	data, err := json.Marshal(f.seqs)
-	if err != nil {
-		return err
+	slot, ok := f.seqSlots[sessionID]
+	if !ok {
+		slot = len(f.seqSlots)
+		f.seqSlots[sessionID] = slot
 	}
-	tmpPath := filepath.Join(f.dir, "seqnums.json.tmp")
-	seqPath := filepath.Join(f.dir, "seqnums.json")
-	if err := os.WriteFile(tmpPath, data, 0600); err != nil {
-		return err
+
+	var rec [seqRecordSize]byte
+	for i := range rec {
+		rec[i] = ' '
 	}
-	return os.Rename(tmpPath, seqPath)
+	format10Digits(rec[0:10], outSeq)
+	format10Digits(rec[11:21], inSeq)
+	sidBytes := sessionID
+	if len(sidBytes) > 233 {
+		sidBytes = sidBytes[:233]
+	}
+	copy(rec[22:255], sidBytes)
+	rec[255] = '\n'
+
+	_, err := f.seqFile.WriteAt(rec[:], int64(slot)*seqRecordSize)
+	return err
+}
+
+func format10Digits(dst []byte, n int) {
+	if n < 0 {
+		n = 0
+	}
+	for i := 9; i >= 0; i-- {
+		dst[i] = byte('0' + n%10)
+		n /= 10
+	}
 }
 
 // GetSessionSeq returns the last stored sequence numbers for sessionID (0, 0, nil if absent).
@@ -201,7 +274,7 @@ func (f *FileStore) GetSessionSeq(sessionID string) (int, int, error) {
 	return pair.OutSeq, pair.InSeq, nil
 }
 
-// Close closes the underlying message file handle.
+// Close closes the underlying message and sequence file handles.
 func (f *FileStore) Close() error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -210,12 +283,18 @@ func (f *FileStore) Close() error {
 		return nil
 	}
 	f.inited = false
+	var err error
 	if f.msgFile != nil {
-		err := f.msgFile.Close()
+		err = f.msgFile.Close()
 		f.msgFile = nil
-		return err
 	}
-	return nil
+	if f.seqFile != nil {
+		if serr := f.seqFile.Close(); err == nil {
+			err = serr
+		}
+		f.seqFile = nil
+	}
+	return err
 }
 
 // Rotate archives the active messages.jsonl to a timestamped file, opens a fresh
@@ -247,15 +326,10 @@ func (f *FileStore) Rotate() error {
 	f.msgFile = mf
 	f.msgs = make(map[fileMsgKey]*Message)
 	f.seqs = make(map[string]fileSeqPair)
+	f.seqSlots = make(map[string]int)
 
-	data, err := json.Marshal(f.seqs)
-	if err != nil {
-		return err
+	if f.seqFile != nil {
+		return f.seqFile.Truncate(0)
 	}
-	tmpPath := filepath.Join(f.dir, "seqnums.json.tmp")
-	seqPath := filepath.Join(f.dir, "seqnums.json")
-	if err := os.WriteFile(tmpPath, data, 0600); err != nil {
-		return err
-	}
-	return os.Rename(tmpPath, seqPath)
+	return nil
 }

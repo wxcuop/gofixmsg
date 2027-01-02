@@ -10,6 +10,7 @@ import (
 	"github.com/wxcuop/gofixmsg/fixmsg"
 	"github.com/wxcuop/gofixmsg/network"
 	"github.com/wxcuop/gofixmsg/state"
+	"github.com/wxcuop/gofixmsg/store"
 )
 
 type perfApp struct {
@@ -101,6 +102,7 @@ func BenchmarkE2E_TCP_Throughput(b *testing.B) {
 func BenchmarkE2E_TCP_RoundTripLatency(b *testing.B) {
 	cliApp := &perfApp{reply: make(chan *fixmsg.FixMessage, 1)}
 	mse := engine.NewMultiSessionEngine("127.0.0.1:0")
+	mse.SetStoreFactory(func(string) store.Store { return nil })
 	if err := mse.Start(); err != nil {
 		b.Fatal(err)
 	}

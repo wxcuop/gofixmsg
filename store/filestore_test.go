@@ -148,3 +148,19 @@ func TestFileStore_Rotate(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, got2)
 }
+
+func BenchmarkFileStoreSaveSessionSeq(b *testing.B) {
+	fs := store.NewFileStore()
+	if err := fs.Init(b.TempDir()); err != nil {
+		b.Fatal(err)
+	}
+	defer fs.Close()
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if err := fs.SaveSessionSeq("FIX.4.4:CL:SV", i+1, i); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
