@@ -2,6 +2,13 @@
 
 All notable changes to GoFixMsg are documented in this file.
 
+## [v0.5.0] - 2027-01-01
+
+- **Sprint 30**: Added exchange compatibility knobs (`EnableLastMsgSeqNumProcessed` / tag 369, `DisablePersistMessages`, `DisableRequireOrigSendingTime`, `CheckCompID`) and wired them through `config.LoadSessions` and `engine.SessionSettings`.
+- **Sprint 29**: Hardened TLS with auto-SNI (`ServerName`), `HandshakeContext` timeout, zero-downtime `GetCertificate` reload, `MultiSessionEngine.WithTLS`, multi-host initiator failover (`WithFailoverAddrs`), `FileMessageLog`, and end-to-end FIX-over-mTLS test.
+- **Sprint 28**: Added `cmd/fixgen` QuickFIX XML → Go code generator and core strongly-typed `fix44` package (`NewOrderSingle`, `ExecutionReport`, `OrderCancelRequest`, `OrderCancelReplaceRequest`, `OrderCancelReject`).
+- **Sprint 27**: Added binary `DATA`/`LENGTH` embedded-SOH parsing, in-flight `ResendRequest` deduplication & chunking (`ResendRequestChunkSize`), `NextExpectedMsgSeqNum (789)`, `scheduler.SessionWindow`, and `ValidationOptions.RejectUnknownTags`.
+
 ## [v0.4.0] - 2027-01-01
 
 - **Sprint 26**: Added QuickFIX-style `[DEFAULT]` + `[SESSION]` INI loader (`config.LoadSessions`), `engine.NewFixEngineFromSettings`, `MultiSessionEngine.RegisterSessionSettings`, and end-to-end config bootstrap test.

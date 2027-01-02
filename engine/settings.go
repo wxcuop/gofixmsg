@@ -14,25 +14,31 @@ import (
 // SessionSettings configures a FixEngine or MultiSessionEngine session without
 // coupling engine to any specific config file format.
 type SessionSettings struct {
-	BeginString         string
-	DefaultApplVerID    string
-	SenderCompID        string
-	TargetCompID        string
-	ConnectAddr         string
-	FailoverAddrs       []string
-	ListenAddr          string
-	HeartbeatInterval   int
-	EnforceSeqNum       bool
-	MaxSendingTimeDrift time.Duration
-	StoreType           string
-	StorePath           string
-	SpecFile            string
-	AppSpecFile         string
-	SSLCertFile         string
-	SSLKeyFile          string
-	SSLCAFile           string
-	SSLServerName       string
-	SSLMinVersion       string
+	BeginString                   string
+	DefaultApplVerID              string
+	SenderCompID                  string
+	TargetCompID                  string
+	ConnectAddr                   string
+	FailoverAddrs                 []string
+	ListenAddr                    string
+	HeartbeatInterval             int
+	EnforceSeqNum                 bool
+	MaxSendingTimeDrift           time.Duration
+	StoreType                     string
+	StorePath                     string
+	SpecFile                      string
+	AppSpecFile                   string
+	SSLCertFile                   string
+	SSLKeyFile                    string
+	SSLCAFile                     string
+	SSLServerName                 string
+	SSLMinVersion                 string
+	ResendRequestChunkSize        int
+	EnableNextExpectedMsgSeqNum   bool
+	EnableLastMsgSeqNumProcessed  bool
+	DisablePersistMessages        bool
+	DisableRequireOrigSendingTime bool
+	CheckCompID                   bool
 }
 
 // NewFixEngineFromSettings constructs and wires a FixEngine from SessionSettings.
@@ -72,6 +78,12 @@ func NewFixEngineFromSettings(cfg SessionSettings) (*FixEngine, error) {
 	eng.TargetCompID = cfg.TargetCompID
 	eng.SetEnforceSeqNum(cfg.EnforceSeqNum)
 	eng.SetMaxSendingTimeDrift(cfg.MaxSendingTimeDrift)
+	eng.ResendRequestChunkSize = cfg.ResendRequestChunkSize
+	eng.EnableNextExpectedMsgSeqNum = cfg.EnableNextExpectedMsgSeqNum
+	eng.EnableLastMsgSeqNumProcessed = cfg.EnableLastMsgSeqNumProcessed
+	eng.DisablePersistMessages = cfg.DisablePersistMessages
+	eng.DisableRequireOrigSendingTime = cfg.DisableRequireOrigSendingTime
+	eng.CheckCompID = cfg.CheckCompID
 	eng.SetupComponents(state.NewStateMachine(), st)
 	if cfg.HeartbeatInterval > 0 {
 		eng.heartbeatInterval = time.Duration(cfg.HeartbeatInterval) * time.Second

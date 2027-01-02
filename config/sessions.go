@@ -12,26 +12,32 @@ import (
 
 // SessionConfig holds parsed QuickFIX-style [DEFAULT] + [SESSION] configuration.
 type SessionConfig struct {
-	ConnectionType      string
-	BeginString         string
-	DefaultApplVerID    string
-	SenderCompID        string
-	TargetCompID        string
-	ListenAddr          string
-	ConnectAddr         string
-	FailoverAddrs       []string
-	HeartbeatInterval   int
-	EnforceSeqNum       bool
-	MaxSendingTimeDrift time.Duration
-	StoreType           string
-	StorePath           string
-	SpecFile            string
-	AppSpecFile         string
-	SSLCertFile         string
-	SSLKeyFile          string
-	SSLCAFile           string
-	SSLServerName       string
-	SSLMinVersion       string
+	ConnectionType                string
+	BeginString                   string
+	DefaultApplVerID              string
+	SenderCompID                  string
+	TargetCompID                  string
+	ListenAddr                    string
+	ConnectAddr                   string
+	FailoverAddrs                 []string
+	HeartbeatInterval             int
+	EnforceSeqNum                 bool
+	MaxSendingTimeDrift           time.Duration
+	StoreType                     string
+	StorePath                     string
+	SpecFile                      string
+	AppSpecFile                   string
+	SSLCertFile                   string
+	SSLKeyFile                    string
+	SSLCAFile                     string
+	SSLServerName                 string
+	SSLMinVersion                 string
+	ResendRequestChunkSize        int
+	EnableNextExpectedMsgSeqNum   bool
+	EnableLastMsgSeqNumProcessed  bool
+	DisablePersistMessages        bool
+	DisableRequireOrigSendingTime bool
+	CheckCompID                   bool
 }
 
 // LoadSessions reads a QuickFIX-style INI file at path and returns one SessionConfig per [SESSION].
@@ -181,6 +187,8 @@ func parseSessionMap(sec, def map[string]string) (SessionConfig, error) {
 		}
 	}
 
+	parseCompatKnobs(&cfg, get)
+
 	if cfg.BeginString == "" {
 		return cfg, fmt.Errorf("missing BeginString")
 	}
@@ -191,6 +199,39 @@ func parseSessionMap(sec, def map[string]string) (SessionConfig, error) {
 		return cfg, fmt.Errorf("missing TargetCompID")
 	}
 	return cfg, nil
+}
+
+func parseCompatKnobs(cfg *SessionConfig, get func(...string) string) {
+	if v := get("ResendRequestChunkSize", "resend_request_chunk_size"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			cfg.ResendRequestChunkSize = n
+		}
+	}
+	if v := get("EnableNextExpectedMsgSeqNum", "enable_next_expected_msg_seq_num"); v != "" {
+		if b, err := parseBool(v); err == nil {
+			cfg.EnableNextExpectedMsgSeqNum = b
+		}
+	}
+	if v := get("EnableLastMsgSeqNumProcessed", "enable_last_msg_seq_num_processed"); v != "" {
+		if b, err := parseBool(v); err == nil {
+			cfg.EnableLastMsgSeqNumProcessed = b
+		}
+	}
+	if v := get("PersistMessages", "persist_messages"); v != "" {
+		if b, err := parseBool(v); err == nil {
+			cfg.DisablePersistMessages = !b
+		}
+	}
+	if v := get("RequiresOrigSendingTime", "requires_orig_sending_time"); v != "" {
+		if b, err := parseBool(v); err == nil {
+			cfg.DisableRequireOrigSendingTime = !b
+		}
+	}
+	if v := get("CheckCompID", "check_comp_id"); v != "" {
+		if b, err := parseBool(v); err == nil {
+			cfg.CheckCompID = b
+		}
+	}
 }
 
 func firstVal(m map[string]string, keys ...string) string {

@@ -38,7 +38,7 @@ func (e *FixEngine) CheckSendingTime(m *fixmsg.FixMessage) error {
 		return fmt.Errorf("%s", reason)
 	}
 
-	if pd, _ := m.Get(fixmsg.TagPossDupFlag); pd == "Y" {
+	if pd, _ := m.Get(fixmsg.TagPossDupFlag); pd == "Y" && !e.DisableRequireOrigSendingTime {
 		origStr, hasOrig := m.Get(122)
 		if !hasOrig || origStr == "" {
 			e.sendSessionReject(m, 1, "missing OrigSendingTime (122) for PossDupFlag=Y")

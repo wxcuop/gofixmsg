@@ -80,8 +80,16 @@ type FixEngine struct {
 	ResendRequestChunkSize int
 	// EnableNextExpectedMsgSeqNum stamps tag 789 on Logon and replays missed outbound msgs on inbound 789
 	EnableNextExpectedMsgSeqNum bool
-	resendMu                    sync.Mutex
-	resendEnd                   int
+	// EnableLastMsgSeqNumProcessed stamps tag 369 on outbound messages
+	EnableLastMsgSeqNumProcessed bool
+	// DisablePersistMessages skips Store.SaveMessage on outbound messages (gap-fill-only mode)
+	DisablePersistMessages bool
+	// DisableRequireOrigSendingTime skips requiring tag 122 when PossDupFlag=Y
+	DisableRequireOrigSendingTime bool
+	// CheckCompID verifies inbound SenderCompID (49) == TargetCompID and TargetCompID (56) == SenderCompID
+	CheckCompID bool
+	resendMu    sync.Mutex
+	resendEnd   int
 	// scheduler for config-driven actions
 	Scheduler *scheduler.RuntimeScheduler
 }
@@ -370,6 +378,15 @@ func (e *FixEngine) HandleIncoming(m *fixmsg.FixMessage) error {
 	if e.MessageLog != nil && len(m.RawMessage) > 0 {
 		e.MessageLog.OnIncoming(m.RawMessage)
 	}
+	if e.CheckCompID {
+		inSender, _ := m.Get(fixmsg.TagSenderCompID)
+		inTarget, _ := m.Get(fixmsg.TagTargetCompID)
+		if (e.TargetCompID != "" && inSender != e.TargetCompID) || (e.SenderCompID != "" && inTarget != e.SenderCompID) {
+			reason := fmt.Sprintf("CompID mismatch: got 49=%q 56=%q", inSender, inTarget)
+			e.sendSessionReject(m, 9, reason)
+			return fmt.Errorf("%s", reason)
+		}
+	}
 	if e.MaxSendingTimeDrift > 0 {
 		if err := e.CheckSendingTime(m); err != nil {
 			return err
@@ -431,6 +448,11 @@ func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error {
 	if !m.Contains(fixmsg.TagSendingTime) {
 		m.Set(fixmsg.TagSendingTime, time.Now().UTC().Format("20060102-15:04:05.000"))
 	}
+	if e.EnableLastMsgSeqNumProcessed && e.SeqMgr != nil && !m.Contains(fixmsg.TagLastMsgSeqNumProcessed) {
+		if inSeq := e.SeqMgr.Incoming(); inSeq > 0 {
+			m.Set(fixmsg.TagLastMsgSeqNumProcessed, strconv.Itoa(inSeq))
+		}
+	}
 
 	// Call ToAdmin / ToApp callbacks
 	msgType, _ := m.Get(35)
@@ -459,7 +481,7 @@ func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error {
 	if err != nil {
 		return err
 	}
-	if e.Store != nil {
+	if e.Store != nil && !e.DisablePersistMessages {
 		beginStr, _ := m.Get(fixmsg.TagBeginString)
 		sender, _ := m.Get(fixmsg.TagSenderCompID)
 		target, _ := m.Get(fixmsg.TagTargetCompID)

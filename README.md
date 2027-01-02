@@ -16,14 +16,15 @@ GoFixMsg is an implementation of the FIX session management library, providing s
 - **Persistent message stores** with SQLite (`SQLiteStore`) and append-only file (`FileStore` with `Rotate()`) support
 - **Observability & lifecycle** via zero-dependency `Metrics` / `AtomicMetrics` hooks and graceful `Logout(timeout)`
 - **QuickFIX-style INI config** (`[DEFAULT]` + `[SESSION]` sections) and native Go fuzz targets for wire/codec/session framing
-- **TLS/SSL support** for secure connections
+- **TLS/mTLS & failover** with auto-SNI, handshake timeouts, zero-downtime cert reload, and multi-host initiator failover
+- **Typed FIX 4.4 & codegen** via `fix44` package and `cmd/fixgen` QuickFIX XML generator
 - **Heartbeat and test request management**
 - **Multi-session support** with configurable scheduling
 
 ## Installation
 
 ```bash
-go get github.com/wxcuop/gofixmsg@v0.4.0
+go get github.com/wxcuop/gofixmsg@v0.5.0
 ```
 
 Requires **Go 1.26+**.
