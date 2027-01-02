@@ -47,6 +47,7 @@
       <a href="#FixEngine">type FixEngine</a>
       <ul>
           <li><a href="#NewFixEngine">func NewFixEngine(init *network.Initiator) *FixEngine</a></li>
+          <li><a href="#NewFixEngineFromSettings">func NewFixEngineFromSettings(cfg SessionSettings) (*FixEngine, error)</a></li>
           <li><a href="#FixEngine.AttachSession">func (e *FixEngine) AttachSession(s *session.Session) error</a></li>
           <li><a href="#FixEngine.CheckIncomingSeqNum">func (e *FixEngine) CheckIncomingSeqNum(m *fixmsg.FixMessage) error</a></li>
           <li><a href="#FixEngine.CheckSendingTime">func (e *FixEngine) CheckSendingTime(m *fixmsg.FixMessage) error</a></li>
@@ -101,9 +102,11 @@
           <li><a href="#NewMultiSessionEngine">func NewMultiSessionEngine(addr string) *MultiSessionEngine</a></li>
           <li><a href="#MultiSessionEngine.BroadcastMessage">func (m *MultiSessionEngine) BroadcastMessage(msg *fixmsg.FixMessage) error</a></li>
           <li><a href="#MultiSessionEngine.GetSession">func (m *MultiSessionEngine) GetSession(sessionID string) (*FixEngine, bool)</a></li>
+          <li><a href="#MultiSessionEngine.RegisterSessionSettings">func (m *MultiSessionEngine) RegisterSessionSettings(cfg SessionSettings)</a></li>
           <li><a href="#MultiSessionEngine.SessionCount">func (m *MultiSessionEngine) SessionCount() int</a></li>
           <li><a href="#MultiSessionEngine.SessionIDs">func (m *MultiSessionEngine) SessionIDs() []string</a></li>
           <li><a href="#MultiSessionEngine.SetApplication">func (m *MultiSessionEngine) SetApplication(app Application)</a></li>
+          <li><a href="#MultiSessionEngine.SetDefaultSettings">func (m *MultiSessionEngine) SetDefaultSettings(cfg SessionSettings)</a></li>
           <li><a href="#MultiSessionEngine.SetMetrics">func (m *MultiSessionEngine) SetMetrics(metrics Metrics)</a></li>
           <li><a href="#MultiSessionEngine.SetStateMachineFactory">func (m *MultiSessionEngine) SetStateMachineFactory(factory func(string) *state.StateMachine)</a></li>
           <li><a href="#MultiSessionEngine.SetStoreFactory">func (m *MultiSessionEngine) SetStoreFactory(factory func(string) store.Store)</a></li>
@@ -146,6 +149,9 @@
           <li><a href="#SeqManager.SetIncoming">func (s *SeqManager) SetIncoming(n int) error</a></li>
           <li><a href="#SeqManager.SetOutgoing">func (s *SeqManager) SetOutgoing(n int) error</a></li>
           </ul>
+      </li>
+  <li>
+      <a href="#SessionSettings">type SessionSettings</a>
       </li>
   </ul><h3 id="pkg-functions">Functions</h3>
   
@@ -256,7 +262,11 @@ to engine/handler so both packages share one canonical interface definition.
 <h5 id="NewFixEngine">func NewFixEngine</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewFixEngine</span><span class="p">(</span><span class="nx">init</span><span class="w"> </span><span class="o">*</span><a href="../network"><span class="nx">network</span></a><span class="p">.</span><a href="../network#Initiator"><span class="nx">Initiator</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a></pre>
-  <h5 id="FixEngine.AttachSession">func (*FixEngine) AttachSession</h5>
+  <h5 id="NewFixEngineFromSettings">func NewFixEngineFromSettings</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewFixEngineFromSettings</span><span class="p">(</span><span class="nx">cfg</span><span class="w"> </span><a href="#SessionSettings"><span class="nx">SessionSettings</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>NewFixEngineFromSettings constructs and wires a FixEngine from SessionSettings.
+<h5 id="FixEngine.AttachSession">func (*FixEngine) AttachSession</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">AttachSession</span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="session"><span class="nx">session</span></a><span class="p">.</span><a href="session#Session"><span class="nx">Session</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
   <p>AttachSession attaches an existing Session to the engine and starts monitor and heartbeat sender.
@@ -446,6 +456,11 @@ to a single acceptor, each establishing its own independent session.
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">GetSession</span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="p">)</span></pre>
   <p>GetSession retrieves a session by ID (read-only).
+<h5 id="MultiSessionEngine.RegisterSessionSettings">func (*MultiSessionEngine) RegisterSessionSettings</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">RegisterSessionSettings</span><span class="p">(</span><span class="nx">cfg</span><span class="w"> </span><a href="#SessionSettings"><span class="nx">SessionSettings</span></a><span class="p">)</span></pre>
+  <p>RegisterSessionSettings registers per-session SessionSettings keyed by
+&quot;BeginString:SenderCompID:TargetCompID&quot;.
 <h5 id="MultiSessionEngine.SessionCount">func (*MultiSessionEngine) SessionCount</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SessionCount</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a></pre>
@@ -458,6 +473,10 @@ to a single acceptor, each establishing its own independent session.
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetApplication</span><span class="p">(</span><span class="nx">app</span><span class="w"> </span><a href="#Application"><span class="nx">Application</span></a><span class="p">)</span></pre>
   <p>SetApplication sets the application callback for all sessions.
+<h5 id="MultiSessionEngine.SetDefaultSettings">func (*MultiSessionEngine) SetDefaultSettings</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetDefaultSettings</span><span class="p">(</span><span class="nx">cfg</span><span class="w"> </span><a href="#SessionSettings"><span class="nx">SessionSettings</span></a><span class="p">)</span></pre>
+  <p>SetDefaultSettings configures default SessionSettings applied to accepted sessions.
 <h5 id="MultiSessionEngine.SetMetrics">func (*MultiSessionEngine) SetMetrics</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetMetrics</span><span class="p">(</span><span class="nx">metrics</span><span class="w"> </span><a href="#Metrics"><span class="nx">Metrics</span></a><span class="p">)</span></pre>
@@ -562,7 +581,29 @@ Use this when you don&apos;t need application callbacks.
   <h5 id="SeqManager.SetOutgoing">func (*SeqManager) SetOutgoing</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#SeqManager"><span class="nx">SeqManager</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetOutgoing</span><span class="p">(</span><span class="nx">n</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
-  <h3 id="pkg-directories">Directories</h3>
+  <h4 id="SessionSettings">type SessionSettings</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">SessionSettings</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.BeginString"><span class="nx">BeginString</span></span><span class="w">         </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.DefaultApplVerID"><span class="nx">DefaultApplVerID</span></span><span class="w">    </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.SenderCompID"><span class="nx">SenderCompID</span></span><span class="w">        </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.TargetCompID"><span class="nx">TargetCompID</span></span><span class="w">        </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.ConnectAddr"><span class="nx">ConnectAddr</span></span><span class="w">         </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.ListenAddr"><span class="nx">ListenAddr</span></span><span class="w">          </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.HeartbeatInterval"><span class="nx">HeartbeatInterval</span></span><span class="w">   </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.EnforceSeqNum"><span class="nx">EnforceSeqNum</span></span><span class="w">       </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.MaxSendingTimeDrift"><span class="nx">MaxSendingTimeDrift</span></span><span class="w"> </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.StoreType"><span class="nx">StoreType</span></span><span class="w">           </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.StorePath"><span class="nx">StorePath</span></span><span class="w">           </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.SpecFile"><span class="nx">SpecFile</span></span><span class="w">            </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.AppSpecFile"><span class="nx">AppSpecFile</span></span><span class="w">         </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.SSLCertFile"><span class="nx">SSLCertFile</span></span><span class="w">         </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.SSLKeyFile"><span class="nx">SSLKeyFile</span></span><span class="w">          </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.SSLCAFile"><span class="nx">SSLCAFile</span></span><span class="w">           </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="p">}</span></pre>
+    <p>SessionSettings configures a FixEngine or MultiSessionEngine session without
+coupling engine to any specific config file format.
+<h3 id="pkg-directories">Directories</h3>
 
 <table>
   <tbody>
