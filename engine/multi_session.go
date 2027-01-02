@@ -111,13 +111,14 @@ func (m *MultiSessionEngine) handleNewConnection(conn *network.Conn) {
 	s := session.NewSession(conn, engine.Proc)
 	engine.Conn = conn.Underlying()
 
+	// Register before AttachSession so inbound Logon cannot race ahead of registration.
+	m.registerSession(sessionID, engine)
+
 	if err := engine.AttachSession(s); err != nil {
+		m.unregisterSession(engine.GetSessionID())
 		conn.Close()
 		return
 	}
-
-	// Register this session in the multi-session map
-	m.registerSession(sessionID, engine)
 
 	// Keep the handler alive for the full session lifetime so Acceptor does not
 	// close the connection prematurely.

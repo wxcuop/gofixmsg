@@ -14,11 +14,20 @@ type Metrics interface {
 // NoOpMetrics is the default zero-overhead Metrics implementation.
 type NoOpMetrics struct{}
 
-func (NoOpMetrics) IncMessagesSent(string, string)     {}
+// IncMessagesSent is a no-op.
+func (NoOpMetrics) IncMessagesSent(string, string) {}
+
+// IncMessagesReceived is a no-op.
 func (NoOpMetrics) IncMessagesReceived(string, string) {}
-func (NoOpMetrics) IncRejects(string, string)          {}
-func (NoOpMetrics) IncResendRequests(string)           {}
-func (NoOpMetrics) IncReconnects(string)               {}
+
+// IncRejects is a no-op.
+func (NoOpMetrics) IncRejects(string, string) {}
+
+// IncResendRequests is a no-op.
+func (NoOpMetrics) IncResendRequests(string) {}
+
+// IncReconnects is a no-op.
+func (NoOpMetrics) IncReconnects(string) {}
 
 // MetricsSnapshot holds a point-in-time copy of AtomicMetrics counters.
 type MetricsSnapshot struct {
@@ -38,11 +47,20 @@ type AtomicMetrics struct {
 	Reconnects       atomic.Int64
 }
 
-func (a *AtomicMetrics) IncMessagesSent(string, string)     { a.MessagesSent.Add(1) }
+// IncMessagesSent increments the sent-message counter.
+func (a *AtomicMetrics) IncMessagesSent(string, string) { a.MessagesSent.Add(1) }
+
+// IncMessagesReceived increments the received-message counter.
 func (a *AtomicMetrics) IncMessagesReceived(string, string) { a.MessagesReceived.Add(1) }
-func (a *AtomicMetrics) IncRejects(string, string)          { a.Rejects.Add(1) }
-func (a *AtomicMetrics) IncResendRequests(string)           { a.ResendRequests.Add(1) }
-func (a *AtomicMetrics) IncReconnects(string)               { a.Reconnects.Add(1) }
+
+// IncRejects increments the reject counter.
+func (a *AtomicMetrics) IncRejects(string, string) { a.Rejects.Add(1) }
+
+// IncResendRequests increments the resend-request counter.
+func (a *AtomicMetrics) IncResendRequests(string) { a.ResendRequests.Add(1) }
+
+// IncReconnects increments the reconnect counter.
+func (a *AtomicMetrics) IncReconnects(string) { a.Reconnects.Add(1) }
 
 // Snapshot returns a point-in-time copy of all counters.
 func (a *AtomicMetrics) Snapshot() MetricsSnapshot {
