@@ -22,6 +22,18 @@
 <h3 id="pkg-index">Index</h3>
 <ul>
   <li>
+      <a href="#FileStore">type FileStore</a>
+      <ul>
+          <li><a href="#NewFileStore">func NewFileStore() *FileStore</a></li>
+          <li><a href="#FileStore.Close">func (f *FileStore) Close() error</a></li>
+          <li><a href="#FileStore.GetMessage">func (f *FileStore) GetMessage(begin, sender, target string, seq int) (*Message, error)</a></li>
+          <li><a href="#FileStore.GetSessionSeq">func (f *FileStore) GetSessionSeq(sessionID string) (int, int, error)</a></li>
+          <li><a href="#FileStore.Init">func (f *FileStore) Init(dir string) error</a></li>
+          <li><a href="#FileStore.SaveMessage">func (f *FileStore) SaveMessage(m *Message) error</a></li>
+          <li><a href="#FileStore.SaveSessionSeq">func (f *FileStore) SaveSessionSeq(sessionID string, outSeq int, inSeq int) error</a></li>
+          </ul>
+      </li>
+  <li>
       <a href="#Message">type Message</a>
       </li>
   <li>
@@ -41,7 +53,43 @@
       </li>
   </ul><h3 id="pkg-types">Types</h3>
   
-  <h4 id="Message">type Message</h4>
+  <h4 id="FileStore">type FileStore</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">FileStore</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
+</span><span class="p">}</span></pre>
+    <p>FileStore is a high-throughput append-only file-backed Store implementation.
+Messages are appended to messages.jsonl and indexed in memory for O(1) lookup;
+sequence numbers are persisted atomically to seqnums.json.
+<h5 id="NewFileStore">func NewFileStore</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewFileStore</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a></pre>
+  <p>NewFileStore returns an uninitialized FileStore. Call Init(dir) before use.
+<h5 id="FileStore.Close">func (*FileStore) Close</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Close</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>Close closes the underlying message file handle.
+<h5 id="FileStore.GetMessage">func (*FileStore) GetMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">GetMessage</span><span class="p">(</span><span class="nx">begin</span><span class="p">,</span><span class="w"> </span><span class="nx">sender</span><span class="p">,</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">seq</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="#Message"><span class="nx">Message</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>GetMessage retrieves a previously saved message by (begin, sender, target, seq).
+<h5 id="FileStore.GetSessionSeq">func (*FileStore) GetSessionSeq</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">GetSessionSeq</span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>GetSessionSeq returns the last stored sequence numbers for sessionID (0, 0, nil if absent).
+<h5 id="FileStore.Init">func (*FileStore) Init</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Init</span><span class="p">(</span><span class="nx">dir</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>Init opens or creates the store directory, replays messages.jsonl, and loads seqnums.json.
+<h5 id="FileStore.SaveMessage">func (*FileStore) SaveMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SaveMessage</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#Message"><span class="nx">Message</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>SaveMessage appends m to messages.jsonl and updates the in-memory index.
+<h5 id="FileStore.SaveSessionSeq">func (*FileStore) SaveSessionSeq</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SaveSessionSeq</span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">outSeq</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><span class="nx">inSeq</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>SaveSessionSeq atomically persists the sequence numbers for sessionID.
+<h4 id="Message">type Message</h4>
     
     <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">Message</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
 </span><span class="w">	</span><span id="Message.BeginString"><span class="nx">BeginString</span></span><span class="w">  </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">

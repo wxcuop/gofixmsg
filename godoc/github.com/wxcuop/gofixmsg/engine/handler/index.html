@@ -25,6 +25,7 @@
   <li><a href="#NewHeartbeatMessage">func NewHeartbeatMessage(sender, target string) *fixmsg.FixMessage</a></li>
   <li><a href="#NewLogonMessage">func NewLogonMessage(sender, target string) *fixmsg.FixMessage</a></li>
   <li><a href="#NewLogoutMessage">func NewLogoutMessage(sender, target string) *fixmsg.FixMessage</a></li>
+  <li><a href="#NewRejectMessage">func NewRejectMessage(sender, target string, refSeqNum, refTagID int, refMsgType string, ...) *fixmsg.FixMessage</a></li>
   <li><a href="#NewResendRequestMessage">func NewResendRequestMessage(sender, target string, beginSeq, endSeq int) *fixmsg.FixMessage</a></li>
   <li><a href="#NewSequenceResetMessage">func NewSequenceResetMessage(sender, target string, newSeq int, gapFill bool) *fixmsg.FixMessage</a></li>
   <li><a href="#RegisterDefaultHandlers">func RegisterDefaultHandlers(p *Processor, ctx *HandlerContext)</a></li>
@@ -56,6 +57,7 @@
           <li><a href="#Processor.SetApplication">func (p *Processor) SetApplication(app Application)</a></li>
           <li><a href="#Processor.SetGetSessionIDFn">func (p *Processor) SetGetSessionIDFn(fn func() string)</a></li>
           <li><a href="#Processor.SetLogger">func (p *Processor) SetLogger(l *slog.Logger)</a></li>
+          <li><a href="#Processor.SetRejectFn">func (p *Processor) SetRejectFn(fn func(m *fixmsg.FixMessage, reason string))</a></li>
           <li><a href="#Processor.SetSpec">func (p *Processor) SetSpec(s *spec.FixSpec)</a></li>
           <li><a href="#Processor.SetValidateFunc">func (p *Processor) SetValidateFunc(fn func(*fixmsg.FixMessage, *spec.FixSpec) error)</a></li>
           </ul>
@@ -84,6 +86,10 @@
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewLogoutMessage</span><span class="p">(</span><span class="nx">sender</span><span class="p">,</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#FixMessage"><span class="nx">FixMessage</span></a></pre>
   <p>NewLogoutMessage creates a minimal FIX Logout message (MsgType=5).
+<h4 id="NewRejectMessage">func NewRejectMessage</h4>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewRejectMessage</span><span class="p">(</span><span class="nx">sender</span><span class="p">,</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">refSeqNum</span><span class="p">,</span><span class="w"> </span><span class="nx">refTagID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><span class="nx">refMsgType</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">rejectReason</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#FixMessage"><span class="nx">FixMessage</span></a></pre>
+  <p>NewRejectMessage creates a Session Reject message (MsgType=3).
 <h4 id="NewResendRequestMessage">func NewResendRequestMessage</h4>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewResendRequestMessage</span><span class="p">(</span><span class="nx">sender</span><span class="p">,</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">beginSeq</span><span class="p">,</span><span class="w"> </span><span class="nx">endSeq</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#FixMessage"><span class="nx">FixMessage</span></a></pre>
@@ -185,6 +191,10 @@ This avoids circular dependencies between engine and handler packages.
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="o">*</span><a href="#Processor"><span class="nx">Processor</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetLogger</span><span class="p">(</span><span class="nx">l</span><span class="w"> </span><span class="o">*</span><a href="https://pkg.go.dev/log/slog"><span class="nx">slog</span></a><span class="p">.</span><a href="https://pkg.go.dev/log/slog#Logger"><span class="nx">Logger</span></a><span class="p">)</span></pre>
   <p>SetLogger sets the logger for the processor.
+<h5 id="Processor.SetRejectFn">func (*Processor) SetRejectFn</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="o">*</span><a href="#Processor"><span class="nx">Processor</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetRejectFn</span><span class="p">(</span><span class="nx">fn</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="../../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">reason</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">))</span></pre>
+  <p>SetRejectFn sets an optional callback invoked when message validation fails.
 <h5 id="Processor.SetSpec">func (*Processor) SetSpec</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="o">*</span><a href="#Processor"><span class="nx">Processor</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetSpec</span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="../../fixmsg/spec"><span class="nx">spec</span></a><span class="p">.</span><a href="../../fixmsg/spec#FixSpec"><span class="nx">FixSpec</span></a><span class="p">)</span></pre>

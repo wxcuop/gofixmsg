@@ -38,6 +38,7 @@
           <li><a href="#NewFixEngine">func NewFixEngine(init *network.Initiator) *FixEngine</a></li>
           <li><a href="#FixEngine.AttachSession">func (e *FixEngine) AttachSession(s *session.Session) error</a></li>
           <li><a href="#FixEngine.CheckIncomingSeqNum">func (e *FixEngine) CheckIncomingSeqNum(m *fixmsg.FixMessage) error</a></li>
+          <li><a href="#FixEngine.CheckSendingTime">func (e *FixEngine) CheckSendingTime(m *fixmsg.FixMessage) error</a></li>
           <li><a href="#FixEngine.Close">func (e *FixEngine) Close() error</a></li>
           <li><a href="#FixEngine.CompIDs">func (e *FixEngine) CompIDs() (string, string)</a></li>
           <li><a href="#FixEngine.Connect">func (e *FixEngine) Connect() error</a></li>
@@ -52,6 +53,7 @@
           <li><a href="#FixEngine.SetApplication">func (e *FixEngine) SetApplication(app Application)</a></li>
           <li><a href="#FixEngine.SetConfig">func (e *FixEngine) SetConfig(mgr scheduler.ConfigReader)</a></li>
           <li><a href="#FixEngine.SetEnforceSeqNum">func (e *FixEngine) SetEnforceSeqNum(v bool)</a></li>
+          <li><a href="#FixEngine.SetMaxSendingTimeDrift">func (e *FixEngine) SetMaxSendingTimeDrift(d time.Duration)</a></li>
           <li><a href="#FixEngine.SetReconnectParams">func (e *FixEngine) SetReconnectParams(initial, max time.Duration, enable bool)</a></li>
           <li><a href="#FixEngine.SetSessionID">func (e *FixEngine) SetSessionID(sid string)</a></li>
           <li><a href="#FixEngine.SetSpec">func (e *FixEngine) SetSpec(s *spec.FixSpec)</a></li>
@@ -171,6 +173,12 @@ to engine/handler so both packages share one canonical interface definition.
 </span><span class="w">	</span><span id="FixEngine.EnforceSeqNum"><span class="nx">EnforceSeqNum</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// AcceptorMode enables automatic Logon reply on inbound Logon</span><span class="w">
 </span><span class="w">	</span><span id="FixEngine.AcceptorMode"><span class="nx">AcceptorMode</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// MaxSendingTimeDrift enables SendingTime (52) and PossDupFlag/OrigSendingTime checks when &gt; 0</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.MaxSendingTimeDrift"><span class="nx">MaxSendingTimeDrift</span></span><span class="w"> </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// BeginString overrides default &#34;FIX.4.4&#34; on outbound messages (e.g., &#34;FIXT.1.1&#34;)</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.BeginString"><span class="nx">BeginString</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// DefaultApplVerID stamps tag 1137 on outbound Logon when BeginString == &#34;FIXT.1.1&#34;</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.DefaultApplVerID"><span class="nx">DefaultApplVerID</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// scheduler for config-driven actions</span><span class="w">
 </span><span class="w">	</span><span id="FixEngine.Scheduler"><span class="nx">Scheduler</span></span><span class="w"> </span><span class="o">*</span><a href="../scheduler"><span class="nx">scheduler</span></a><span class="p">.</span><a href="../scheduler#RuntimeScheduler"><span class="nx">RuntimeScheduler</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
@@ -189,6 +197,11 @@ to engine/handler so both packages share one canonical interface definition.
   <p>CheckIncomingSeqNum validates inbound MsgSeqNum (tag 34), advances
 SeqMgr.Incoming() on match, triggers ResendRequest on a gap, and rejects
 lower-than-expected sequence numbers unless PossDupFlag=Y.
+<h5 id="FixEngine.CheckSendingTime">func (*FixEngine) CheckSendingTime</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">CheckSendingTime</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>CheckSendingTime validates SendingTime (52) against MaxSendingTimeDrift and,
+when PossDupFlag (43) == &quot;Y&quot;, validates OrigSendingTime (122) &lt;= SendingTime (52).
 <h5 id="FixEngine.Close">func (*FixEngine) Close</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Close</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
@@ -241,6 +254,11 @@ lower-than-expected sequence numbers unless PossDupFlag=Y.
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetEnforceSeqNum</span><span class="p">(</span><span class="nx">v</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="p">)</span></pre>
   <p>SetEnforceSeqNum enables or disables inbound MsgSeqNum validation.
+<h5 id="FixEngine.SetMaxSendingTimeDrift">func (*FixEngine) SetMaxSendingTimeDrift</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetMaxSendingTimeDrift</span><span class="p">(</span><span class="nx">d</span><span class="w"> </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="p">)</span></pre>
+  <p>SetMaxSendingTimeDrift configures the maximum allowed clock skew for SendingTime (52).
+A duration &lt;= 0 disables SendingTime and PossDupFlag/OrigSendingTime checks.
 <h5 id="FixEngine.SetReconnectParams">func (*FixEngine) SetReconnectParams</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetReconnectParams</span><span class="p">(</span><span class="nx">initial</span><span class="p">,</span><span class="w"> </span><span class="nx">max</span><span class="w"> </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="p">,</span><span class="w"> </span><span class="nx">enable</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="p">)</span></pre>
