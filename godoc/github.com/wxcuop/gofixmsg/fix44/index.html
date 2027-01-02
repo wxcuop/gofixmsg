@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="doc2go">
+    <link href="../../../../_/css/main.css" rel="stylesheet" />
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../../_/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../../_/icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../../_/icons/favicon-16x16.png">
+    <link rel="shortcut icon" href="../../../../_/icons/favicon.ico"><title>fix44</title>
+</head>
+  <body>
+    <nav>
+        <a href="../../..">github.com</a>/<a href="../..">wxcuop</a>/<a href="..">gofixmsg</a>/fix44<span class="navbar-right">
+          <a href="../../../..">Root</a> | <a href="#pkg-index">Index</a></span>
+      </nav>
+    <main>
+<h2 id="pkg-overview">package fix44</h2>
+
+<pre class="chroma"><span class="kn">import</span><span class="w"> </span><span class="s">&#34;github.com/wxcuop/gofixmsg/fix44&#34;</span></pre>
+<p>Package fix44 provides strongly-typed FIX 4.4 enums and core order/execution structs.
+<h3 id="pkg-index">Index</h3>
+<ul>
+  <li><a href="#pkg-constants">Constants</a></li><li>
+      <a href="#ExecutionReport">type ExecutionReport</a>
+      <ul>
+          <li><a href="#ExecutionReportFromFixMessage">func ExecutionReportFromFixMessage(m *fixmsg.FixMessage) (*ExecutionReport, error)</a></li>
+          <li><a href="#ExecutionReport.ToFixMessage">func (e *ExecutionReport) ToFixMessage() *fixmsg.FixMessage</a></li>
+          </ul>
+      </li>
+  <li>
+      <a href="#NewOrderSingle">type NewOrderSingle</a>
+      <ul>
+          <li><a href="#NewOrderSingleFromFixMessage">func NewOrderSingleFromFixMessage(m *fixmsg.FixMessage) (*NewOrderSingle, error)</a></li>
+          <li><a href="#NewOrderSingle.ToFixMessage">func (o *NewOrderSingle) ToFixMessage() *fixmsg.FixMessage</a></li>
+          </ul>
+      </li>
+  <li>
+      <a href="#OrderCancelReject">type OrderCancelReject</a>
+      <ul>
+          <li><a href="#OrderCancelRejectFromFixMessage">func OrderCancelRejectFromFixMessage(m *fixmsg.FixMessage) (*OrderCancelReject, error)</a></li>
+          <li><a href="#OrderCancelReject.ToFixMessage">func (j *OrderCancelReject) ToFixMessage() *fixmsg.FixMessage</a></li>
+          </ul>
+      </li>
+  <li>
+      <a href="#OrderCancelReplaceRequest">type OrderCancelReplaceRequest</a>
+      <ul>
+          <li><a href="#OrderCancelReplaceRequestFromFixMessage">func OrderCancelReplaceRequestFromFixMessage(m *fixmsg.FixMessage) (*OrderCancelReplaceRequest, error)</a></li>
+          <li><a href="#OrderCancelReplaceRequest.ToFixMessage">func (r *OrderCancelReplaceRequest) ToFixMessage() *fixmsg.FixMessage</a></li>
+          </ul>
+      </li>
+  <li>
+      <a href="#OrderCancelRequest">type OrderCancelRequest</a>
+      <ul>
+          <li><a href="#OrderCancelRequestFromFixMessage">func OrderCancelRequestFromFixMessage(m *fixmsg.FixMessage) (*OrderCancelRequest, error)</a></li>
+          <li><a href="#OrderCancelRequest.ToFixMessage">func (c *OrderCancelRequest) ToFixMessage() *fixmsg.FixMessage</a></li>
+          </ul>
+      </li>
+  </ul><h3 id="pkg-constants">Constants</h3>
+  
+  
+  
+  <pre class="chroma"><span class="kd">const</span><span class="w"> </span><span class="p">(</span><span class="w">
+</span><span class="w">	</span><span id="SideBuy"><span class="nx">SideBuy</span></span><span class="w">  </span><span class="p">=</span><span class="w"> </span><span class="s">&#34;1&#34;</span><span class="w">
+</span><span class="w">	</span><span id="SideSell"><span class="nx">SideSell</span></span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&#34;2&#34;</span><span class="w">
+</span><span class="p">)</span></pre>
+  <p>Side (tag 54) enum values.
+
+  
+  <pre class="chroma"><span class="kd">const</span><span class="w"> </span><span class="p">(</span><span class="w">
+</span><span class="w">	</span><span id="OrdTypeMarket"><span class="nx">OrdTypeMarket</span></span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&#34;1&#34;</span><span class="w">
+</span><span class="w">	</span><span id="OrdTypeLimit"><span class="nx">OrdTypeLimit</span></span><span class="w">  </span><span class="p">=</span><span class="w"> </span><span class="s">&#34;2&#34;</span><span class="w">
+</span><span class="p">)</span></pre>
+  <p>OrdType (tag 40) enum values.
+
+  
+  <pre class="chroma"><span class="kd">const</span><span class="w"> </span><span class="p">(</span><span class="w">
+</span><span class="w">	</span><span id="TimeInForceDay"><span class="nx">TimeInForceDay</span></span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&#34;0&#34;</span><span class="w">
+</span><span class="w">	</span><span id="TimeInForceGTC"><span class="nx">TimeInForceGTC</span></span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&#34;1&#34;</span><span class="w">
+</span><span class="w">	</span><span id="TimeInForceIOC"><span class="nx">TimeInForceIOC</span></span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&#34;3&#34;</span><span class="w">
+</span><span class="p">)</span></pre>
+  <p>TimeInForce (tag 59) enum values.
+
+  
+  <pre class="chroma"><span class="kd">const</span><span class="w"> </span><span class="p">(</span><span class="w">
+</span><span class="w">	</span><span id="ExecTypeNew"><span class="nx">ExecTypeNew</span></span><span class="w">      </span><span class="p">=</span><span class="w"> </span><span class="s">&#34;0&#34;</span><span class="w">
+</span><span class="w">	</span><span id="ExecTypeFill"><span class="nx">ExecTypeFill</span></span><span class="w">     </span><span class="p">=</span><span class="w"> </span><span class="s">&#34;2&#34;</span><span class="w">
+</span><span class="w">	</span><span id="ExecTypeCanceled"><span class="nx">ExecTypeCanceled</span></span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&#34;4&#34;</span><span class="w">
+</span><span class="p">)</span></pre>
+  <p>ExecType (tag 150) enum values.
+
+  
+  <pre class="chroma"><span class="kd">const</span><span class="w"> </span><span class="p">(</span><span class="w">
+</span><span class="w">	</span><span id="OrdStatusNew"><span class="nx">OrdStatusNew</span></span><span class="w">      </span><span class="p">=</span><span class="w"> </span><span class="s">&#34;0&#34;</span><span class="w">
+</span><span class="w">	</span><span id="OrdStatusFilled"><span class="nx">OrdStatusFilled</span></span><span class="w">   </span><span class="p">=</span><span class="w"> </span><span class="s">&#34;2&#34;</span><span class="w">
+</span><span class="w">	</span><span id="OrdStatusCanceled"><span class="nx">OrdStatusCanceled</span></span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&#34;4&#34;</span><span class="w">
+</span><span class="p">)</span></pre>
+  <p>OrdStatus (tag 39) enum values.
+<h3 id="pkg-types">Types</h3>
+  
+  <h4 id="ExecutionReport">type ExecutionReport</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">ExecutionReport</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="ExecutionReport.OrderID"><span class="nx">OrderID</span></span><span class="w">   </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="ExecutionReport.ExecID"><span class="nx">ExecID</span></span><span class="w">    </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="ExecutionReport.ExecType"><span class="nx">ExecType</span></span><span class="w">  </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="ExecutionReport.OrdStatus"><span class="nx">OrdStatus</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="ExecutionReport.Symbol"><span class="nx">Symbol</span></span><span class="w">    </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="ExecutionReport.Side"><span class="nx">Side</span></span><span class="w">      </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="ExecutionReport.LeavesQty"><span class="nx">LeavesQty</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="ExecutionReport.CumQty"><span class="nx">CumQty</span></span><span class="w">    </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="ExecutionReport.AvgPx"><span class="nx">AvgPx</span></span><span class="w">     </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="p">}</span></pre>
+    <p>ExecutionReport represents FIX 4.4 MsgType=8.
+<h5 id="ExecutionReportFromFixMessage">func ExecutionReportFromFixMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">ExecutionReportFromFixMessage</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="#ExecutionReport"><span class="nx">ExecutionReport</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>ExecutionReportFromFixMessage parses a *fixmsg.FixMessage into ExecutionReport.
+<h5 id="ExecutionReport.ToFixMessage">func (*ExecutionReport) ToFixMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#ExecutionReport"><span class="nx">ExecutionReport</span></a><span class="p">)</span><span class="w"> </span><span class="nf">ToFixMessage</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a></pre>
+  <p>ToFixMessage converts ExecutionReport to a *fixmsg.FixMessage.
+<h4 id="NewOrderSingle">type NewOrderSingle</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">NewOrderSingle</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="NewOrderSingle.ClOrdID"><span class="nx">ClOrdID</span></span><span class="w">     </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="NewOrderSingle.Symbol"><span class="nx">Symbol</span></span><span class="w">      </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="NewOrderSingle.Side"><span class="nx">Side</span></span><span class="w">        </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="NewOrderSingle.OrdType"><span class="nx">OrdType</span></span><span class="w">     </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="NewOrderSingle.OrderQty"><span class="nx">OrderQty</span></span><span class="w">    </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="NewOrderSingle.Price"><span class="nx">Price</span></span><span class="w">       </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="NewOrderSingle.TimeInForce"><span class="nx">TimeInForce</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="p">}</span></pre>
+    <p>NewOrderSingle represents FIX 4.4 MsgType=D.
+<h5 id="NewOrderSingleFromFixMessage">func NewOrderSingleFromFixMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewOrderSingleFromFixMessage</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="#NewOrderSingle"><span class="nx">NewOrderSingle</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>NewOrderSingleFromFixMessage parses a *fixmsg.FixMessage into NewOrderSingle.
+<h5 id="NewOrderSingle.ToFixMessage">func (*NewOrderSingle) ToFixMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">o</span><span class="w"> </span><span class="o">*</span><a href="#NewOrderSingle"><span class="nx">NewOrderSingle</span></a><span class="p">)</span><span class="w"> </span><span class="nf">ToFixMessage</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a></pre>
+  <p>ToFixMessage converts NewOrderSingle to a *fixmsg.FixMessage.
+<h4 id="OrderCancelReject">type OrderCancelReject</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">OrderCancelReject</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="OrderCancelReject.OrderID"><span class="nx">OrderID</span></span><span class="w">     </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="OrderCancelReject.ClOrdID"><span class="nx">ClOrdID</span></span><span class="w">     </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="OrderCancelReject.OrigClOrdID"><span class="nx">OrigClOrdID</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="OrderCancelReject.OrdStatus"><span class="nx">OrdStatus</span></span><span class="w">   </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="OrderCancelReject.Text"><span class="nx">Text</span></span><span class="w">        </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="p">}</span></pre>
+    <p>OrderCancelReject represents FIX 4.4 MsgType=9.
+<h5 id="OrderCancelRejectFromFixMessage">func OrderCancelRejectFromFixMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">OrderCancelRejectFromFixMessage</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="#OrderCancelReject"><span class="nx">OrderCancelReject</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>OrderCancelRejectFromFixMessage parses a *fixmsg.FixMessage into OrderCancelReject.
+<h5 id="OrderCancelReject.ToFixMessage">func (*OrderCancelReject) ToFixMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">j</span><span class="w"> </span><span class="o">*</span><a href="#OrderCancelReject"><span class="nx">OrderCancelReject</span></a><span class="p">)</span><span class="w"> </span><span class="nf">ToFixMessage</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a></pre>
+  <p>ToFixMessage converts OrderCancelReject to a *fixmsg.FixMessage.
+<h4 id="OrderCancelReplaceRequest">type OrderCancelReplaceRequest</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">OrderCancelReplaceRequest</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="OrderCancelReplaceRequest.OrigClOrdID"><span class="nx">OrigClOrdID</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="OrderCancelReplaceRequest.ClOrdID"><span class="nx">ClOrdID</span></span><span class="w">     </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="OrderCancelReplaceRequest.Symbol"><span class="nx">Symbol</span></span><span class="w">      </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="OrderCancelReplaceRequest.Side"><span class="nx">Side</span></span><span class="w">        </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="OrderCancelReplaceRequest.OrdType"><span class="nx">OrdType</span></span><span class="w">     </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="OrderCancelReplaceRequest.OrderQty"><span class="nx">OrderQty</span></span><span class="w">    </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="OrderCancelReplaceRequest.Price"><span class="nx">Price</span></span><span class="w">       </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="p">}</span></pre>
+    <p>OrderCancelReplaceRequest represents FIX 4.4 MsgType=G.
+<h5 id="OrderCancelReplaceRequestFromFixMessage">func OrderCancelReplaceRequestFromFixMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">OrderCancelReplaceRequestFromFixMessage</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="#OrderCancelReplaceRequest"><span class="nx">OrderCancelReplaceRequest</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>OrderCancelReplaceRequestFromFixMessage parses a *fixmsg.FixMessage into OrderCancelReplaceRequest.
+<h5 id="OrderCancelReplaceRequest.ToFixMessage">func (*OrderCancelReplaceRequest) ToFixMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><a href="#OrderCancelReplaceRequest"><span class="nx">OrderCancelReplaceRequest</span></a><span class="p">)</span><span class="w"> </span><span class="nf">ToFixMessage</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a></pre>
+  <p>ToFixMessage converts OrderCancelReplaceRequest to a *fixmsg.FixMessage.
+<h4 id="OrderCancelRequest">type OrderCancelRequest</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">OrderCancelRequest</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="OrderCancelRequest.OrigClOrdID"><span class="nx">OrigClOrdID</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="OrderCancelRequest.ClOrdID"><span class="nx">ClOrdID</span></span><span class="w">     </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="OrderCancelRequest.Symbol"><span class="nx">Symbol</span></span><span class="w">      </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="OrderCancelRequest.Side"><span class="nx">Side</span></span><span class="w">        </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="OrderCancelRequest.OrderQty"><span class="nx">OrderQty</span></span><span class="w">    </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="p">}</span></pre>
+    <p>OrderCancelRequest represents FIX 4.4 MsgType=F.
+<h5 id="OrderCancelRequestFromFixMessage">func OrderCancelRequestFromFixMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">OrderCancelRequestFromFixMessage</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="#OrderCancelRequest"><span class="nx">OrderCancelRequest</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>OrderCancelRequestFromFixMessage parses a *fixmsg.FixMessage into OrderCancelRequest.
+<h5 id="OrderCancelRequest.ToFixMessage">func (*OrderCancelRequest) ToFixMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">c</span><span class="w"> </span><span class="o">*</span><a href="#OrderCancelRequest"><span class="nx">OrderCancelRequest</span></a><span class="p">)</span><span class="w"> </span><span class="nf">ToFixMessage</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a></pre>
+  <p>ToFixMessage converts OrderCancelRequest to a *fixmsg.FixMessage.
+</main>
+    <hr>
+    <footer>
+      <small id="generated-by-footer">
+        Generated with <a href="https://abhinav.github.io/doc2go/">doc2go</a>
+      </small>
+    </footer>
+    <script src="../../../../_/js/permalink.js"></script></body>
+</html>
