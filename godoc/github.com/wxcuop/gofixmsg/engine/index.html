@@ -254,6 +254,11 @@ to engine/handler so both packages share one canonical interface definition.
 </span><span class="w">	</span><span id="FixEngine.BeginString"><span class="nx">BeginString</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// DefaultApplVerID stamps tag 1137 on outbound Logon when BeginString == &#34;FIXT.1.1&#34;</span><span class="w">
 </span><span class="w">	</span><span id="FixEngine.DefaultApplVerID"><span class="nx">DefaultApplVerID</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// ResendRequestChunkSize caps EndSeqNo on outbound ResendRequest when &gt; 0</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.ResendRequestChunkSize"><span class="nx">ResendRequestChunkSize</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// EnableNextExpectedMsgSeqNum stamps tag 789 on Logon and replays missed outbound msgs on inbound 789</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.EnableNextExpectedMsgSeqNum"><span class="nx">EnableNextExpectedMsgSeqNum</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">
 </span><span class="w">	</span><span class="c1">// scheduler for config-driven actions</span><span class="w">
 </span><span class="w">	</span><span id="FixEngine.Scheduler"><span class="nx">Scheduler</span></span><span class="w"> </span><span class="o">*</span><a href="../scheduler"><span class="nx">scheduler</span></a><span class="p">.</span><a href="../scheduler#RuntimeScheduler"><span class="nx">RuntimeScheduler</span></a><span class="w">
 </span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">

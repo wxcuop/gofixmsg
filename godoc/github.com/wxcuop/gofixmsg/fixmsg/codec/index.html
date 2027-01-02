@@ -25,6 +25,7 @@ Without a spec, repeating groups are not parsed.
 <h3 id="pkg-index">Index</h3>
 <ul>
   <li><a href="#pkg-constants">Constants</a></li><li><a href="#ValidateMessage">func ValidateMessage(m *fixmsg.FixMessage, s *spec.FixSpec) error</a></li>
+  <li><a href="#ValidateMessageWithOptions">func ValidateMessageWithOptions(m *fixmsg.FixMessage, s *spec.FixSpec, opts ValidationOptions) error</a></li>
   <li>
       <a href="#Codec">type Codec</a>
       <ul>
@@ -34,6 +35,9 @@ Without a spec, repeating groups are not parsed.
           <li><a href="#Codec.Serialise">func (c *Codec) Serialise(msg *fixmsg.FixMessage) ([]byte, error)</a></li>
           <li><a href="#Codec.WithSeparator">func (c *Codec) WithSeparator(sep byte) *Codec</a></li>
           </ul>
+      </li>
+  <li>
+      <a href="#ValidationOptions">type ValidationOptions</a>
       </li>
   </ul><h3 id="pkg-constants">Constants</h3>
   
@@ -52,6 +56,10 @@ Without a spec, repeating groups are not parsed.
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">ValidateMessage</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href=".."><span class="nx">fixmsg</span></a><span class="p">.</span><a href="..#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="../spec"><span class="nx">spec</span></a><span class="p">.</span><a href="../spec#FixSpec"><span class="nx">FixSpec</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
   <p>ValidateMessage checks if a FIX message is structurally valid against standard rules
 and optionally against a Data Dictionary (FixSpec) if provided.
+<h4 id="ValidateMessageWithOptions">func ValidateMessageWithOptions</h4>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">ValidateMessageWithOptions</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href=".."><span class="nx">fixmsg</span></a><span class="p">.</span><a href="..#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="../spec"><span class="nx">spec</span></a><span class="p">.</span><a href="../spec#FixSpec"><span class="nx">FixSpec</span></a><span class="p">,</span><span class="w"> </span><span class="nx">opts</span><span class="w"> </span><a href="#ValidationOptions"><span class="nx">ValidationOptions</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>ValidateMessageWithOptions validates m against s using the given ValidationOptions.
 <h3 id="pkg-types">Types</h3>
   
   <h4 id="Codec">type Codec</h4>
@@ -83,6 +91,12 @@ It implements <a href="..#Codec">fixmsg.Codec</a> and can be stored in <a href="
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">c</span><span class="w"> </span><span class="o">*</span><a href="#Codec"><span class="nx">Codec</span></a><span class="p">)</span><span class="w"> </span><span class="nf">WithSeparator</span><span class="p">(</span><span class="nx">sep</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="#Codec"><span class="nx">Codec</span></a></pre>
   <p>WithSeparator returns a copy of c that uses sep instead of SOH.
+<h4 id="ValidationOptions">type ValidationOptions</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">ValidationOptions</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="ValidationOptions.RejectUnknownTags"><span class="nx">RejectUnknownTags</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="p">}</span></pre>
+    <p>ValidationOptions controls strictness of dictionary validation.
 </main>
     <hr>
     <footer>
