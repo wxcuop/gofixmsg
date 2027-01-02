@@ -288,7 +288,28 @@ func defaultParseInto(m *FixMessage, buf []byte) error {
 		return nil
 	}
 	pos := 0
+	expectDataTag := 0
+	expectDataLen := 0
 	for pos < len(buf) {
+		if expectDataTag != 0 {
+			eq := bytes.IndexByte(buf[pos:], '=')
+			if eq >= 0 {
+				tag, ok := parseTagBytes(buf[pos : pos+eq])
+				if ok && tag == expectDataTag && pos+eq+1+expectDataLen <= len(buf) {
+					valStart := pos + eq + 1
+					m.Set(tag, string(buf[valStart:valStart+expectDataLen]))
+					pos = valStart + expectDataLen
+					if pos < len(buf) && buf[pos] == '\x01' {
+						pos++
+					}
+					expectDataTag = 0
+					expectDataLen = 0
+					continue
+				}
+			}
+			expectDataTag = 0
+			expectDataLen = 0
+		}
 		end := bytes.IndexByte(buf[pos:], '\x01')
 		var field []byte
 		if end < 0 {
@@ -310,7 +331,14 @@ func defaultParseInto(m *FixMessage, buf []byte) error {
 			// Non-integer tag; skip (spec-less parser limitation).
 			continue
 		}
-		m.Set(tag, string(field[eq+1:]))
+		val := string(field[eq+1:])
+		m.Set(tag, val)
+		if dataTag, isLen := LengthDataPairs[tag]; isLen {
+			if n, err := strconv.Atoi(val); err == nil && n >= 0 {
+				expectDataTag = dataTag
+				expectDataLen = n
+			}
+		}
 	}
 	return nil
 }

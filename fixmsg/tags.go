@@ -16,18 +16,21 @@ const (
 	TagCheckSum     = 10
 
 	// Session-level tags
-	TagHeartBtInt          = 108
-	TagTestReqID           = 112
-	TagEncryptMethod       = 98
-	TagResetSeqNumFlag     = 141
-	TagText                = 58
-	TagRefSeqNum           = 45
-	TagRefMsgType          = 372
-	TagSessionRejectReason = 373
-	TagNewSeqNo            = 36
-	TagGapFillFlag         = 123
-	TagBeginSeqNo          = 7
-	TagEndSeqNo            = 16
+	TagHeartBtInt             = 108
+	TagTestReqID              = 112
+	TagEncryptMethod          = 98
+	TagResetSeqNumFlag        = 141
+	TagText                   = 58
+	TagRefSeqNum              = 45
+	TagRefMsgType             = 372
+	TagSessionRejectReason    = 373
+	TagNewSeqNo               = 36
+	TagGapFillFlag            = 123
+	TagBeginSeqNo             = 7
+	TagEndSeqNo               = 16
+	TagLastMsgSeqNumProcessed = 369
+	TagNextExpectedMsgSeqNum  = 789
+	TagDefaultApplVerID       = 1137
 
 	// Common application tags
 	TagClOrdID  = 11
@@ -50,6 +53,14 @@ var HeaderTags = []int{
 // TrailerTags is the canonical ordering of FIX trailer tags.
 // 93 (SignatureLength) and 89 (Signature) precede 10 (CheckSum).
 var TrailerTags = []int{93, 89, 10}
+
+// LengthDataPairs maps FIX length tags to their corresponding raw DATA tags
+// so parsers can read exact byte lengths even when values contain embedded SOH (0x01).
+var LengthDataPairs = map[int]int{
+	90: 91, 93: 89, 95: 96, 212: 213, 348: 349, 350: 351,
+	352: 353, 354: 355, 356: 357, 358: 359, 360: 361, 362: 363,
+	364: 365, 445: 446, 618: 619, 621: 622,
+}
 
 // HeaderSortMap maps each header tag to its sort priority (lower = earlier).
 var HeaderSortMap map[int]int

@@ -242,7 +242,32 @@ func tokeniseInto(pairs []rawField, buf []byte, delimiter, separator byte) ([]ra
 		return pairs, nil
 	}
 	pos := 0
+	expectDataTag := 0
+	expectDataLen := 0
 	for pos < len(buf) {
+		if expectDataTag != 0 {
+			eq := bytes.IndexByte(buf[pos:], delimiter)
+			if eq >= 0 {
+				tag, ok := parseTagBytes(buf[pos : pos+eq])
+				if ok && tag == expectDataTag && pos+eq+1+expectDataLen <= len(buf) {
+					valStart := pos + eq + 1
+					pairs = append(pairs, rawField{
+						tag:      tag,
+						val:      string(buf[valStart : valStart+expectDataLen]),
+						validTag: true,
+					})
+					pos = valStart + expectDataLen
+					if pos < len(buf) && buf[pos] == separator {
+						pos++
+					}
+					expectDataTag = 0
+					expectDataLen = 0
+					continue
+				}
+			}
+			expectDataTag = 0
+			expectDataLen = 0
+		}
 		end := bytes.IndexByte(buf[pos:], separator)
 		var field []byte
 		if end < 0 {
@@ -260,11 +285,20 @@ func tokeniseInto(pairs []rawField, buf []byte, delimiter, separator byte) ([]ra
 			return nil, fmt.Errorf("malformed field (no %q): %q", delimiter, string(field))
 		}
 		tag, ok := parseTagBytes(field[:eq])
+		val := string(field[eq+1:])
 		pairs = append(pairs, rawField{
 			tag:      tag,
-			val:      string(field[eq+1:]),
+			val:      val,
 			validTag: ok,
 		})
+		if ok {
+			if dataTag, isLen := fixmsg.LengthDataPairs[tag]; isLen {
+				if n, err := strconv.Atoi(val); err == nil && n >= 0 {
+					expectDataTag = dataTag
+					expectDataLen = n
+				}
+			}
+		}
 	}
 	return pairs, nil
 }

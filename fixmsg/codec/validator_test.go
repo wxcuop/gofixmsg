@@ -166,3 +166,34 @@ func TestValidateMessage_RepeatingGroups(t *testing.T) {
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "group 453: member 0: missing required tag 448")
 }
+
+func TestValidateMessageWithOptions_RejectUnknownTags(t *testing.T) {
+	s := &spec.FixSpec{
+		Tags: map[int]*spec.FixTag{
+			55: {Number: 55, Name: "Symbol", Type: "STRING"},
+		},
+		MessagesByType: map[string]*spec.MessageSpec{
+			"D": {
+				Name:    "NewOrderSingle",
+				MsgType: "D",
+				Tags:    map[int]struct{}{55: {}},
+			},
+		},
+	}
+	msg := fixmsg.NewFixMessageFromMap(map[int]string{
+		8:    "FIX.4.4",
+		9:    "10",
+		35:   "D",
+		49:   "CL",
+		56:   "SV",
+		34:   "1",
+		52:   "20270101-12:00:00.000",
+		55:   "AAPL",
+		10:   "000",
+		9999: "UNKNOWN",
+	})
+	assert.NoError(t, ValidateMessage(msg, s))
+	err := ValidateMessageWithOptions(msg, s, ValidationOptions{RejectUnknownTags: true})
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "unknown tag 9999")
+}

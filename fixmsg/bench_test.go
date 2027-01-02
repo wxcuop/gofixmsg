@@ -69,3 +69,19 @@ func TestFixMessage_Reset(t *testing.T) {
 		t.Fatalf("Reset did not clear message: %+v", m)
 	}
 }
+
+func TestFixMessage_BinaryDataEmbeddedSOH(t *testing.T) {
+	raw := []byte("8=FIX.4.4\x0135=D\x0195=7\x0196=AB\x01CD\x01E\x0155=AAPL\x0110=000\x01")
+	m := fixmsg.NewFixMessage()
+	if err := m.LoadFix(raw); err != nil {
+		t.Fatalf("LoadFix failed: %v", err)
+	}
+	got, ok := m.Get(96)
+	if !ok || got != "AB\x01CD\x01E" {
+		t.Fatalf("expected binary data %q, got %q (ok=%v)", "AB\x01CD\x01E", got, ok)
+	}
+	sym, _ := m.Get(55)
+	if sym != "AAPL" {
+		t.Fatalf("expected Symbol AAPL after binary data, got %q", sym)
+	}
+}

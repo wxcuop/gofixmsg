@@ -74,6 +74,12 @@ type FixEngine struct {
 	BeginString string
 	// DefaultApplVerID stamps tag 1137 on outbound Logon when BeginString == "FIXT.1.1"
 	DefaultApplVerID string
+	// ResendRequestChunkSize caps EndSeqNo on outbound ResendRequest when > 0
+	ResendRequestChunkSize int
+	// EnableNextExpectedMsgSeqNum stamps tag 789 on Logon and replays missed outbound msgs on inbound 789
+	EnableNextExpectedMsgSeqNum bool
+	resendMu                    sync.Mutex
+	resendEnd                   int
 	// scheduler for config-driven actions
 	Scheduler *scheduler.RuntimeScheduler
 }
@@ -327,19 +333,14 @@ func (e *FixEngine) CheckIncomingSeqNum(m *fixmsg.FixMessage) error {
 
 	expected := e.SeqMgr.Incoming() + 1
 	if seq == expected {
-		return e.SeqMgr.SetIncoming(seq)
+		if err := e.SeqMgr.SetIncoming(seq); err != nil {
+			return err
+		}
+		e.clearResendIfCovered(seq)
+		return nil
 	}
 	if seq > expected {
-		sender, target := e.CompIDs()
-		if sender == "" {
-			sender = "S"
-		}
-		if target == "" {
-			target = "T"
-		}
-		rr := handler.NewResendRequestMessage(sender, target, expected, 0)
-		e.metrics().IncResendRequests(e.GetSessionID())
-		_ = e.SendMessage(rr)
+		e.handleSequenceGap(expected, seq)
 		return fmt.Errorf("sequence gap: expected %d, got %d", expected, seq)
 	}
 	if pd, _ := m.Get(fixmsg.TagPossDupFlag); pd == "Y" {
@@ -369,7 +370,13 @@ func (e *FixEngine) HandleIncoming(m *fixmsg.FixMessage) error {
 			return err
 		}
 	}
-	return e.Proc.Process(m)
+	if err := e.Proc.Process(m); err != nil {
+		return err
+	}
+	if mt == "A" {
+		e.handleLogonNextExpected(m)
+	}
+	return nil
 }
 
 // SendMessage sends a FIX message with automatic field setup (CompIDs, SeqNum, SendingTime).
@@ -419,6 +426,9 @@ func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error {
 	msgType, _ := m.Get(35)
 	if msgType == "A" && e.BeginString == "FIXT.1.1" && e.DefaultApplVerID != "" && !m.Contains(1137) {
 		m.Set(1137, e.DefaultApplVerID)
+	}
+	if msgType == "A" && e.EnableNextExpectedMsgSeqNum && e.SeqMgr != nil && !m.Contains(fixmsg.TagNextExpectedMsgSeqNum) {
+		m.Set(fixmsg.TagNextExpectedMsgSeqNum, strconv.Itoa(e.SeqMgr.Incoming()+1))
 	}
 	if msgType != "" && e.App != nil {
 		sid := e.GetSessionID()

@@ -9,9 +9,19 @@ import (
 	"github.com/wxcuop/gofixmsg/fixmsg/spec"
 )
 
+// ValidationOptions controls strictness of dictionary validation.
+type ValidationOptions struct {
+	RejectUnknownTags bool
+}
+
 // ValidateMessage checks if a FIX message is structurally valid against standard rules
 // and optionally against a Data Dictionary (FixSpec) if provided.
 func ValidateMessage(m *fixmsg.FixMessage, s *spec.FixSpec) error {
+	return ValidateMessageWithOptions(m, s, ValidationOptions{})
+}
+
+// ValidateMessageWithOptions validates m against s using the given ValidationOptions.
+func ValidateMessageWithOptions(m *fixmsg.FixMessage, s *spec.FixSpec, opts ValidationOptions) error {
 	// 1. Basic mandatory header/trailer tags (always required)
 	mandatoryTags := []int{
 		fixmsg.TagBeginString,  // 8
@@ -60,8 +70,15 @@ func ValidateMessage(m *fixmsg.FixMessage, s *spec.FixSpec) error {
 
 			tagDef := s.TagByNumber(tagNum)
 			if tagDef == nil {
-				// Optionally reject unknown tags? Usually allowed in FIX unless strict.
+				if opts.RejectUnknownTags && !isStandardHeaderOrTrailer(tagNum) {
+					return fmt.Errorf("unknown tag %d for MsgType %s", tagNum, msgType)
+				}
 				continue
+			}
+			if opts.RejectUnknownTags && len(msgSpec.Tags) > 0 && !isStandardHeaderOrTrailer(tagNum) {
+				if _, allowed := msgSpec.Tags[tagNum]; !allowed {
+					return fmt.Errorf("tag %d (%s) not allowed in MsgType %s", tagNum, tagDef.Name, msgType)
+				}
 			}
 
 			// Validate data type
@@ -168,4 +185,12 @@ func validateDataType(dataType string, value string) error {
 		}
 	}
 	return nil
+}
+
+func isStandardHeaderOrTrailer(tag int) bool {
+	if tag == fixmsg.TagCheckSum || tag == 89 || tag == 93 {
+		return true
+	}
+	_, isHeader := fixmsg.HeaderSortMap[tag]
+	return isHeader
 }

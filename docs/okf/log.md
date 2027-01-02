@@ -4,7 +4,7 @@ title: GoFixMsg OKF Knowledge Bundle Log
 description: Newest-first changelog tracking how and when the GoFixMsg OKF knowledge bundle evolves. Capped at ~30 KB; older entries rotate to docs/okf-archive/.
 resource: okf/log
 tags: [gofixmsg, changelog, log, okf]
-timestamp: 2027-01-02T00:47:40Z
+timestamp: 2027-01-02T00:54:47Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -13,6 +13,12 @@ status: active
 # GoFixMsg OKF Bundle Log
 
 This file tracks sequential updates to the [GoFixMsg OKF Knowledge Graph](./index.md).
+
+## 2027-01-02 — Updated `session-and-engine.md`
+- Sprint 27: added in-flight resend deduplication/chunking, NextExpectedMsgSeqNum (789), and SessionWindow
+
+## 2027-01-02 — Updated `wire-codec-and-spec.md`
+- Sprint 27: added binary DATA/LENGTH parsing and RejectUnknownTags validation
 
 ## 2027-01-02 — Updated `session-and-engine.md`
 - Sprint 26: added NewFixEngineFromSettings and MultiSessionEngine.RegisterSessionSettings
