@@ -29,6 +29,7 @@
           <li><a href="#FileStore.GetMessage">func (f *FileStore) GetMessage(begin, sender, target string, seq int) (*Message, error)</a></li>
           <li><a href="#FileStore.GetSessionSeq">func (f *FileStore) GetSessionSeq(sessionID string) (int, int, error)</a></li>
           <li><a href="#FileStore.Init">func (f *FileStore) Init(dir string) error</a></li>
+          <li><a href="#FileStore.Rotate">func (f *FileStore) Rotate() error</a></li>
           <li><a href="#FileStore.SaveMessage">func (f *FileStore) SaveMessage(m *Message) error</a></li>
           <li><a href="#FileStore.SaveSessionSeq">func (f *FileStore) SaveSessionSeq(sessionID string, outSeq int, inSeq int) error</a></li>
           </ul>
@@ -81,6 +82,11 @@ sequence numbers are persisted atomically to seqnums.json.
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Init</span><span class="p">(</span><span class="nx">dir</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
   <p>Init opens or creates the store directory, replays messages.jsonl, and loads seqnums.json.
+<h5 id="FileStore.Rotate">func (*FileStore) Rotate</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Rotate</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>Rotate archives the active messages.jsonl to a timestamped file, opens a fresh
+messages.jsonl, and resets in-memory messages and sequence numbers.
 <h5 id="FileStore.SaveMessage">func (*FileStore) SaveMessage</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SaveMessage</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#Message"><span class="nx">Message</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
