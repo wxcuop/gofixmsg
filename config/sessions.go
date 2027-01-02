@@ -19,6 +19,7 @@ type SessionConfig struct {
 	TargetCompID        string
 	ListenAddr          string
 	ConnectAddr         string
+	FailoverAddrs       []string
 	HeartbeatInterval   int
 	EnforceSeqNum       bool
 	MaxSendingTimeDrift time.Duration
@@ -29,6 +30,8 @@ type SessionConfig struct {
 	SSLCertFile         string
 	SSLKeyFile          string
 	SSLCAFile           string
+	SSLServerName       string
+	SSLMinVersion       string
 }
 
 // LoadSessions reads a QuickFIX-style INI file at path and returns one SessionConfig per [SESSION].
@@ -108,6 +111,24 @@ func parseSessionMap(sec, def map[string]string) (SessionConfig, error) {
 		SSLCertFile:      get("ssl_cert_file", "SocketCertFile"),
 		SSLKeyFile:       get("ssl_key_file", "SocketKeyFile"),
 		SSLCAFile:        get("ssl_ca_file", "SocketCAFile"),
+		SSLServerName:    get("ssl_server_name", "SocketServerName"),
+		SSLMinVersion:    get("ssl_min_version"),
+	}
+	if fa := get("failover_addrs"); fa != "" {
+		for _, part := range strings.Split(fa, ",") {
+			if p := strings.TrimSpace(part); p != "" {
+				cfg.FailoverAddrs = append(cfg.FailoverAddrs, p)
+			}
+		}
+	}
+	for _, idx := range []string{"1", "2", "3"} {
+		if port := get("SocketConnectPort" + idx); port != "" {
+			host := get("SocketConnectHost" + idx)
+			if host == "" {
+				host = "127.0.0.1"
+			}
+			cfg.FailoverAddrs = append(cfg.FailoverAddrs, host+":"+port)
+		}
 	}
 
 	if cfg.ListenAddr == "" {

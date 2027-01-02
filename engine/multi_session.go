@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"crypto/tls"
 	"fmt"
 	"sync"
 
@@ -63,6 +64,12 @@ func (m *MultiSessionEngine) SetStoreFactory(factory func(string) store.Store) {
 // SetMetrics sets the Metrics implementation propagated to all accepted sessions.
 func (m *MultiSessionEngine) SetMetrics(metrics Metrics) {
 	m.Metrics = metrics
+}
+
+// WithTLS configures TLS on the underlying Acceptor.
+func (m *MultiSessionEngine) WithTLS(cfg *tls.Config) *MultiSessionEngine {
+	m.Acceptor.WithTLS(cfg)
+	return m
 }
 
 // Start begins accepting incoming connections.

@@ -7,45 +7,73 @@ import (
 	"os"
 )
 
+// TLSOptions configures TLS certificate loading and verification.
+type TLSOptions struct {
+	CertFile           string
+	KeyFile            string
+	CAFile             string
+	ServerName         string
+	MinVersion         uint16
+	InsecureSkipVerify bool
+	ReloadOnHandshake  bool
+}
+
 // LoadTLSConfig loads TLS configuration from certificate files.
 // Returns nil if no cert/key files are provided (non-TLS mode).
-// Returns an error if cert/key files are specified but cannot be loaded.
-// caFile is used to configure both RootCAs (for client cert verification) and ClientCAs (for server cert verification).
 func LoadTLSConfig(certFile, keyFile, caFile string) (*tls.Config, error) {
-	// No TLS config if neither cert nor CA file is provided
-	if certFile == "" && caFile == "" {
+	return LoadTLSConfigWithOptions(TLSOptions{
+		CertFile: certFile,
+		KeyFile:  keyFile,
+		CAFile:   caFile,
+	})
+}
+
+// LoadTLSConfigWithOptions loads TLS configuration from TLSOptions.
+// Returns nil if no cert, key, or CA file is provided.
+func LoadTLSConfigWithOptions(opts TLSOptions) (*tls.Config, error) {
+	if opts.CertFile == "" && opts.CAFile == "" {
 		return nil, nil
 	}
 
+	minVer := opts.MinVersion
+	if minVer == 0 {
+		minVer = tls.VersionTLS12
+	}
 	cfg := &tls.Config{
-		MinVersion: tls.VersionTLS12,
+		MinVersion:         minVer,
+		ServerName:         opts.ServerName,
+		InsecureSkipVerify: opts.InsecureSkipVerify,
 	}
 
-	if certFile != "" {
-		// Load server/client certificate and key
-		cert, err := tls.LoadX509KeyPair(certFile, keyFile)
+	if opts.CertFile != "" {
+		cert, err := tls.LoadX509KeyPair(opts.CertFile, opts.KeyFile)
 		if err != nil {
 			return nil, fmt.Errorf("failed to load certificate/key pair: %w", err)
 		}
 		cfg.Certificates = []tls.Certificate{cert}
+		if opts.ReloadOnHandshake {
+			certFile, keyFile := opts.CertFile, opts.KeyFile
+			cfg.GetCertificate = func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
+				c, err := tls.LoadX509KeyPair(certFile, keyFile)
+				if err != nil {
+					return nil, err
+				}
+				return &c, nil
+			}
+		}
 	}
 
-	// Load CA certificate if provided (for peer verification)
-	if caFile != "" {
-		caCertData, err := os.ReadFile(caFile)
+	if opts.CAFile != "" {
+		caCertData, err := os.ReadFile(opts.CAFile)
 		if err != nil {
 			return nil, fmt.Errorf("failed to read CA certificate file: %w", err)
 		}
-
-		// Parse CA certificate and add to cert pool
 		caCertPool := x509.NewCertPool()
 		if !caCertPool.AppendCertsFromPEM(caCertData) {
-			return nil, fmt.Errorf("failed to parse CA certificate from %s", caFile)
+			return nil, fmt.Errorf("failed to parse CA certificate from %s", opts.CAFile)
 		}
-
-		// Configure for both client and server verification modes
 		cfg.RootCAs = caCertPool
-		if certFile != "" {
+		if opts.CertFile != "" {
 			cfg.ClientCAs = caCertPool
 			cfg.ClientAuth = tls.RequireAndVerifyClientCert
 		}

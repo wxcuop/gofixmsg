@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"crypto/tls"
 	"fmt"
 	"time"
 
@@ -18,6 +19,7 @@ type SessionSettings struct {
 	SenderCompID        string
 	TargetCompID        string
 	ConnectAddr         string
+	FailoverAddrs       []string
 	ListenAddr          string
 	HeartbeatInterval   int
 	EnforceSeqNum       bool
@@ -29,6 +31,8 @@ type SessionSettings struct {
 	SSLCertFile         string
 	SSLKeyFile          string
 	SSLCAFile           string
+	SSLServerName       string
+	SSLMinVersion       string
 }
 
 // NewFixEngineFromSettings constructs and wires a FixEngine from SessionSettings.
@@ -36,8 +40,17 @@ func NewFixEngineFromSettings(cfg SessionSettings) (*FixEngine, error) {
 	var init *network.Initiator
 	if cfg.ConnectAddr != "" {
 		init = network.NewInitiator(cfg.ConnectAddr)
+		if len(cfg.FailoverAddrs) > 0 {
+			init.WithFailoverAddrs(cfg.FailoverAddrs...)
+		}
 		if cfg.SSLCertFile != "" || cfg.SSLCAFile != "" {
-			tlsCfg, err := network.LoadTLSConfig(cfg.SSLCertFile, cfg.SSLKeyFile, cfg.SSLCAFile)
+			tlsCfg, err := network.LoadTLSConfigWithOptions(network.TLSOptions{
+				CertFile:   cfg.SSLCertFile,
+				KeyFile:    cfg.SSLKeyFile,
+				CAFile:     cfg.SSLCAFile,
+				ServerName: cfg.SSLServerName,
+				MinVersion: parseTLSMinVersion(cfg.SSLMinVersion),
+			})
 			if err != nil {
 				return nil, fmt.Errorf("engine: load TLS: %w", err)
 			}
@@ -121,7 +134,32 @@ func applySpecsFromSettings(eng *FixEngine, cfg SessionSettings) error {
 	return nil
 }
 
-// SetDefaultSettings configures default SessionSettings applied to accepted sessions.
+// NewMultiSessionEngineFromSettings constructs a MultiSessionEngine with optional TLS from SessionSettings.
+func NewMultiSessionEngineFromSettings(addr string, cfg SessionSettings) (*MultiSessionEngine, error) {
+	mse := NewMultiSessionEngine(addr)
+	if cfg.SSLCertFile != "" || cfg.SSLCAFile != "" {
+		tlsCfg, err := network.LoadTLSConfigWithOptions(network.TLSOptions{
+			CertFile:   cfg.SSLCertFile,
+			KeyFile:    cfg.SSLKeyFile,
+			CAFile:     cfg.SSLCAFile,
+			ServerName: cfg.SSLServerName,
+			MinVersion: parseTLSMinVersion(cfg.SSLMinVersion),
+		})
+		if err != nil {
+			return nil, fmt.Errorf("engine: load acceptor TLS: %w", err)
+		}
+		mse.WithTLS(tlsCfg)
+	}
+	mse.SetDefaultSettings(cfg)
+	return mse, nil
+}
+
+func parseTLSMinVersion(v string) uint16 {
+	if v == "1.3" {
+		return tls.VersionTLS13
+	}
+	return tls.VersionTLS12
+}
 func (m *MultiSessionEngine) SetDefaultSettings(cfg SessionSettings) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

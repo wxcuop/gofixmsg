@@ -56,6 +56,8 @@ type FixEngine struct {
 	OnLogonIdentify func(beginStr, sender, target string)
 	// observability metrics
 	Metrics Metrics
+	// optional raw FIX wire & event logger
+	MessageLog MessageLog
 	// logger for engine operations
 	Logger *slog.Logger
 	// injected config reader (optional)
@@ -165,6 +167,11 @@ func (e *FixEngine) SetMetrics(m Metrics) {
 	if m != nil {
 		e.Metrics = m
 	}
+}
+
+// SetMessageLog configures the MessageLog on the engine.
+func (e *FixEngine) SetMessageLog(l MessageLog) {
+	e.MessageLog = l
 }
 
 func (e *FixEngine) metrics() Metrics {
@@ -360,6 +367,9 @@ func (e *FixEngine) HandleIncoming(m *fixmsg.FixMessage) error {
 	}
 	mt, _ := m.Get(fixmsg.TagMsgType)
 	e.metrics().IncMessagesReceived(e.GetSessionID(), mt)
+	if e.MessageLog != nil && len(m.RawMessage) > 0 {
+		e.MessageLog.OnIncoming(m.RawMessage)
+	}
 	if e.MaxSendingTimeDrift > 0 {
 		if err := e.CheckSendingTime(m); err != nil {
 			return err
@@ -477,6 +487,9 @@ func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error {
 		if err := sess.Send(b); err != nil {
 			return err
 		}
+		if e.MessageLog != nil {
+			e.MessageLog.OnOutgoing(b)
+		}
 		e.metrics().IncMessagesSent(e.GetSessionID(), msgType)
 		return nil
 	}
@@ -485,6 +498,9 @@ func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error {
 	}
 	if _, err = e.Conn.Write(b); err != nil {
 		return err
+	}
+	if e.MessageLog != nil {
+		e.MessageLog.OnOutgoing(b)
 	}
 	e.metrics().IncMessagesSent(e.GetSessionID(), msgType)
 	return nil
