@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="doc2go">
+    <link href="../_/css/main.css" rel="stylesheet" />
+    <link rel="apple-touch-icon" sizes="180x180" href="../_/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../_/icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../_/icons/favicon-16x16.png">
+    <link rel="shortcut icon" href="../_/icons/favicon.ico"><title>engine</title>
+</head>
+  <body>
+    <nav>
+        <a href="..">github.com/wxcuop/gofixmsg</a>/engine<span class="navbar-right">
+          <a href="..">Root</a> | <a href="#pkg-index">Index</a></span>
+      </nav>
+    <main>
+<h2 id="pkg-overview">package engine</h2>
+
+<pre class="chroma"><span class="kn">import</span><span class="w"> </span><span class="s">&#34;github.com/wxcuop/gofixmsg/engine&#34;</span></pre>
+<p>Package engine implements the FIX session engine, multi-session acceptor, and lifecycle management.
+<h3 id="pkg-index">Index</h3>
+<ul>
+  <li><a href="#NewDefaultStateMachine">func NewDefaultStateMachine(sessionID string) *state.StateMachine</a></li>
+  <li><a href="#NewDefaultStore">func NewDefaultStore(sessionID string) store.Store</a></li>
+  <li>
+      <a href="#AdminCallbacks">type AdminCallbacks</a>
+      </li>
+  <li>
+      <a href="#AppCallbacks">type AppCallbacks</a>
+      </li>
+  <li>
+      <a href="#Application">type Application</a>
+      </li>
+  <li>
+      <a href="#AtomicMetrics">type AtomicMetrics</a>
+      <ul>
+          <li><a href="#AtomicMetrics.IncMessagesReceived">func (a *AtomicMetrics) IncMessagesReceived(string, string)</a></li>
+          <li><a href="#AtomicMetrics.IncMessagesSent">func (a *AtomicMetrics) IncMessagesSent(string, string)</a></li>
+          <li><a href="#AtomicMetrics.IncReconnects">func (a *AtomicMetrics) IncReconnects(string)</a></li>
+          <li><a href="#AtomicMetrics.IncRejects">func (a *AtomicMetrics) IncRejects(string, string)</a></li>
+          <li><a href="#AtomicMetrics.IncResendRequests">func (a *AtomicMetrics) IncResendRequests(string)</a></li>
+          <li><a href="#AtomicMetrics.Snapshot">func (a *AtomicMetrics) Snapshot() MetricsSnapshot</a></li>
+          </ul>
+      </li>
+  <li>
+      <a href="#FileMessageLog">type FileMessageLog</a>
+      <ul>
+          <li><a href="#NewFileMessageLog">func NewFileMessageLog(dir, prefix string) (*FileMessageLog, error)</a></li>
+          <li><a href="#FileMessageLog.Close">func (l *FileMessageLog) Close() error</a></li>
+          <li><a href="#FileMessageLog.OnEvent">func (l *FileMessageLog) OnEvent(event string)</a></li>
+          <li><a href="#FileMessageLog.OnIncoming">func (l *FileMessageLog) OnIncoming(raw []byte)</a></li>
+          <li><a href="#FileMessageLog.OnOutgoing">func (l *FileMessageLog) OnOutgoing(raw []byte)</a></li>
+          </ul>
+      </li>
+  <li>
+      <a href="#FixEngine">type FixEngine</a>
+      <ul>
+          <li><a href="#NewFixEngine">func NewFixEngine(init *network.Initiator) *FixEngine</a></li>
+          <li><a href="#NewFixEngineFromSettings">func NewFixEngineFromSettings(cfg SessionSettings) (*FixEngine, error)</a></li>
+          <li><a href="#FixEngine.AttachSession">func (e *FixEngine) AttachSession(s *session.Session) error</a></li>
+          <li><a href="#FixEngine.CheckIncomingSeqNum">func (e *FixEngine) CheckIncomingSeqNum(m *fixmsg.FixMessage) error</a></li>
+          <li><a href="#FixEngine.CheckSendingTime">func (e *FixEngine) CheckSendingTime(m *fixmsg.FixMessage) error</a></li>
+          <li><a href="#FixEngine.Close">func (e *FixEngine) Close() error</a></li>
+          <li><a href="#FixEngine.CompIDs">func (e *FixEngine) CompIDs() (string, string)</a></li>
+          <li><a href="#FixEngine.Connect">func (e *FixEngine) Connect() error</a></li>
+          <li><a href="#FixEngine.DetachSession">func (e *FixEngine) DetachSession()</a></li>
+          <li><a href="#FixEngine.GetApp">func (e *FixEngine) GetApp() handler.Application</a></li>
+          <li><a href="#FixEngine.GetLogger">func (e *FixEngine) GetLogger() *slog.Logger</a></li>
+          <li><a href="#FixEngine.GetSeqMgr">func (e *FixEngine) GetSeqMgr() handler.SeqMgrI</a></li>
+          <li><a href="#FixEngine.GetSessionID">func (e *FixEngine) GetSessionID() string</a></li>
+          <li><a href="#FixEngine.HandleIncoming">func (e *FixEngine) HandleIncoming(m *fixmsg.FixMessage) error</a></li>
+          <li><a href="#FixEngine.Logout">func (e *FixEngine) Logout(timeout time.Duration) error</a></li>
+          <li><a href="#FixEngine.SendMessage">func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error</a></li>
+          <li><a href="#FixEngine.SessionSend">func (e *FixEngine) SessionSend(b []byte) error</a></li>
+          <li><a href="#FixEngine.SetApplication">func (e *FixEngine) SetApplication(app Application)</a></li>
+          <li><a href="#FixEngine.SetConfig">func (e *FixEngine) SetConfig(mgr scheduler.ConfigReader)</a></li>
+          <li><a href="#FixEngine.SetEnforceSeqNum">func (e *FixEngine) SetEnforceSeqNum(v bool)</a></li>
+          <li><a href="#FixEngine.SetMaxSendingTimeDrift">func (e *FixEngine) SetMaxSendingTimeDrift(d time.Duration)</a></li>
+          <li><a href="#FixEngine.SetMessageLog">func (e *FixEngine) SetMessageLog(l MessageLog)</a></li>
+          <li><a href="#FixEngine.SetMetrics">func (e *FixEngine) SetMetrics(m Metrics)</a></li>
+          <li><a href="#FixEngine.SetReconnectParams">func (e *FixEngine) SetReconnectParams(initial, max time.Duration, enable bool)</a></li>
+          <li><a href="#FixEngine.SetSessionID">func (e *FixEngine) SetSessionID(sid string)</a></li>
+          <li><a href="#FixEngine.SetSpec">func (e *FixEngine) SetSpec(s *spec.FixSpec)</a></li>
+          <li><a href="#FixEngine.SetSpecs">func (e *FixEngine) SetSpecs(transportSpec, appSpec *spec.FixSpec)</a></li>
+          <li><a href="#FixEngine.SetupComponents">func (e *FixEngine) SetupComponents(sm *state.StateMachine, st store.Store)</a></li>
+          <li><a href="#FixEngine.StartScheduler">func (e *FixEngine) StartScheduler()</a></li>
+          <li><a href="#FixEngine.StopScheduler">func (e *FixEngine) StopScheduler()</a></li>
+          <li><a href="#FixEngine.StopSession">func (e *FixEngine) StopSession()</a></li>
+          </ul>
+      </li>
+  <li>
+      <a href="#HeartbeatMonitor">type HeartbeatMonitor</a>
+      <ul>
+          <li><a href="#NewHeartbeatMonitor">func NewHeartbeatMonitor(e heartbeatEngine, interval, testReqTimeout time.Duration) *HeartbeatMonitor</a></li>
+          <li><a href="#HeartbeatMonitor.Seen">func (h *HeartbeatMonitor) Seen()</a></li>
+          <li><a href="#HeartbeatMonitor.Start">func (h *HeartbeatMonitor) Start(ctx context.Context)</a></li>
+          <li><a href="#HeartbeatMonitor.Stop">func (h *HeartbeatMonitor) Stop()</a></li>
+          </ul>
+      </li>
+  <li>
+      <a href="#LifecycleHooks">type LifecycleHooks</a>
+      </li>
+  <li>
+      <a href="#MessageLog">type MessageLog</a>
+      </li>
+  <li>
+      <a href="#Metrics">type Metrics</a>
+      </li>
+  <li>
+      <a href="#MetricsSnapshot">type MetricsSnapshot</a>
+      </li>
+  <li>
+      <a href="#MultiSessionEngine">type MultiSessionEngine</a>
+      <ul>
+          <li><a href="#NewMultiSessionEngine">func NewMultiSessionEngine(addr string) *MultiSessionEngine</a></li>
+          <li><a href="#NewMultiSessionEngineFromSettings">func NewMultiSessionEngineFromSettings(addr string, cfg SessionSettings) (*MultiSessionEngine, error)</a></li>
+          <li><a href="#MultiSessionEngine.BroadcastMessage">func (m *MultiSessionEngine) BroadcastMessage(msg *fixmsg.FixMessage) error</a></li>
+          <li><a href="#MultiSessionEngine.GetSession">func (m *MultiSessionEngine) GetSession(sessionID string) (*FixEngine, bool)</a></li>
+          <li><a href="#MultiSessionEngine.RegisterSessionSettings">func (m *MultiSessionEngine) RegisterSessionSettings(cfg SessionSettings)</a></li>
+          <li><a href="#MultiSessionEngine.SessionCount">func (m *MultiSessionEngine) SessionCount() int</a></li>
+          <li><a href="#MultiSessionEngine.SessionIDs">func (m *MultiSessionEngine) SessionIDs() []string</a></li>
+          <li><a href="#MultiSessionEngine.SetApplication">func (m *MultiSessionEngine) SetApplication(app Application)</a></li>
+          <li><a href="#MultiSessionEngine.SetDefaultSettings">func (m *MultiSessionEngine) SetDefaultSettings(cfg SessionSettings)</a></li>
+          <li><a href="#MultiSessionEngine.SetMetrics">func (m *MultiSessionEngine) SetMetrics(metrics Metrics)</a></li>
+          <li><a href="#MultiSessionEngine.SetStateMachineFactory">func (m *MultiSessionEngine) SetStateMachineFactory(factory func(string) *state.StateMachine)</a></li>
+          <li><a href="#MultiSessionEngine.SetStoreFactory">func (m *MultiSessionEngine) SetStoreFactory(factory func(string) store.Store)</a></li>
+          <li><a href="#MultiSessionEngine.Start">func (m *MultiSessionEngine) Start() error</a></li>
+          <li><a href="#MultiSessionEngine.Stop">func (m *MultiSessionEngine) Stop() error</a></li>
+          <li><a href="#MultiSessionEngine.WithTLS">func (m *MultiSessionEngine) WithTLS(cfg *tls.Config) *MultiSessionEngine</a></li>
+          </ul>
+      </li>
+  <li>
+      <a href="#NoOpApplication">type NoOpApplication</a>
+      <ul>
+          <li><a href="#NoOpApplication.FromAdmin">func (n *NoOpApplication) FromAdmin(msg *fixmsg.FixMessage, sessionID string) error</a></li>
+          <li><a href="#NoOpApplication.FromApp">func (n *NoOpApplication) FromApp(msg *fixmsg.FixMessage, sessionID string) error</a></li>
+          <li><a href="#NoOpApplication.OnCreate">func (n *NoOpApplication) OnCreate(sessionID string)</a></li>
+          <li><a href="#NoOpApplication.OnLogon">func (n *NoOpApplication) OnLogon(sessionID string)</a></li>
+          <li><a href="#NoOpApplication.OnLogout">func (n *NoOpApplication) OnLogout(sessionID string)</a></li>
+          <li><a href="#NoOpApplication.OnMessage">func (n *NoOpApplication) OnMessage(msg *fixmsg.FixMessage, sessionID string)</a></li>
+          <li><a href="#NoOpApplication.OnReject">func (n *NoOpApplication) OnReject(msg *fixmsg.FixMessage, reason string, sessionID string)</a></li>
+          <li><a href="#NoOpApplication.ToAdmin">func (n *NoOpApplication) ToAdmin(msg *fixmsg.FixMessage, sessionID string) error</a></li>
+          <li><a href="#NoOpApplication.ToApp">func (n *NoOpApplication) ToApp(msg *fixmsg.FixMessage, sessionID string) error</a></li>
+          </ul>
+      </li>
+  <li>
+      <a href="#NoOpMetrics">type NoOpMetrics</a>
+      <ul>
+          <li><a href="#NoOpMetrics.IncMessagesReceived">func (NoOpMetrics) IncMessagesReceived(string, string)</a></li>
+          <li><a href="#NoOpMetrics.IncMessagesSent">func (NoOpMetrics) IncMessagesSent(string, string)</a></li>
+          <li><a href="#NoOpMetrics.IncReconnects">func (NoOpMetrics) IncReconnects(string)</a></li>
+          <li><a href="#NoOpMetrics.IncRejects">func (NoOpMetrics) IncRejects(string, string)</a></li>
+          <li><a href="#NoOpMetrics.IncResendRequests">func (NoOpMetrics) IncResendRequests(string)</a></li>
+          </ul>
+      </li>
+  <li>
+      <a href="#SeqManager">type SeqManager</a>
+      <ul>
+          <li><a href="#NewSeqManager">func NewSeqManager(st store.Store, sessionID string) *SeqManager</a></li>
+          <li><a href="#SeqManager.Incoming">func (s *SeqManager) Incoming() int</a></li>
+          <li><a href="#SeqManager.IncrementIncoming">func (s *SeqManager) IncrementIncoming() (int, error)</a></li>
+          <li><a href="#SeqManager.IncrementOutgoing">func (s *SeqManager) IncrementOutgoing() (int, error)</a></li>
+          <li><a href="#SeqManager.Outgoing">func (s *SeqManager) Outgoing() int</a></li>
+          <li><a href="#SeqManager.SetIncoming">func (s *SeqManager) SetIncoming(n int) error</a></li>
+          <li><a href="#SeqManager.SetOutgoing">func (s *SeqManager) SetOutgoing(n int) error</a></li>
+          </ul>
+      </li>
+  <li>
+      <a href="#SessionSettings">type SessionSettings</a>
+      </li>
+  </ul><h3 id="pkg-functions">Functions</h3>
+  
+  <h4 id="NewDefaultStateMachine">func NewDefaultStateMachine</h4>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewDefaultStateMachine</span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="../state"><span class="nx">state</span></a><span class="p">.</span><a href="../state#StateMachine"><span class="nx">StateMachine</span></a></pre>
+  <p>NewDefaultStateMachine creates a new state machine for a session.
+<h4 id="NewDefaultStore">func NewDefaultStore</h4>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewDefaultStore</span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="../store"><span class="nx">store</span></a><span class="p">.</span><a href="../store#Store"><span class="nx">Store</span></a></pre>
+  <p>NewDefaultStore creates and initializes an in-memory SQLite message store for a session.
+<h3 id="pkg-types">Types</h3>
+  
+  <h4 id="AdminCallbacks">type AdminCallbacks</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">AdminCallbacks</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><a href="handler"><span class="nx">handler</span></a><span class="p">.</span><a href="handler#AdminCallbacks"><span class="nx">AdminCallbacks</span></a></pre>
+    <p>LifecycleHooks, AdminCallbacks, AppCallbacks, and Application are aliased
+to engine/handler so both packages share one canonical interface definition.
+<h4 id="AppCallbacks">type AppCallbacks</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">AppCallbacks</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><a href="handler"><span class="nx">handler</span></a><span class="p">.</span><a href="handler#AppCallbacks"><span class="nx">AppCallbacks</span></a></pre>
+    <p>LifecycleHooks, AdminCallbacks, AppCallbacks, and Application are aliased
+to engine/handler so both packages share one canonical interface definition.
+<h4 id="Application">type Application</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">Application</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><a href="handler"><span class="nx">handler</span></a><span class="p">.</span><a href="handler#Application"><span class="nx">Application</span></a></pre>
+    <p>LifecycleHooks, AdminCallbacks, AppCallbacks, and Application are aliased
+to engine/handler so both packages share one canonical interface definition.
+<h4 id="AtomicMetrics">type AtomicMetrics</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">AtomicMetrics</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="AtomicMetrics.MessagesSent"><span class="nx">MessagesSent</span></span><span class="w">     </span><a href="https://pkg.go.dev/sync/atomic"><span class="nx">atomic</span></a><span class="p">.</span><a href="https://pkg.go.dev/sync/atomic#Int64"><span class="nx">Int64</span></a><span class="w">
+</span><span class="w">	</span><span id="AtomicMetrics.MessagesReceived"><span class="nx">MessagesReceived</span></span><span class="w"> </span><a href="https://pkg.go.dev/sync/atomic"><span class="nx">atomic</span></a><span class="p">.</span><a href="https://pkg.go.dev/sync/atomic#Int64"><span class="nx">Int64</span></a><span class="w">
+</span><span class="w">	</span><span id="AtomicMetrics.Rejects"><span class="nx">Rejects</span></span><span class="w">          </span><a href="https://pkg.go.dev/sync/atomic"><span class="nx">atomic</span></a><span class="p">.</span><a href="https://pkg.go.dev/sync/atomic#Int64"><span class="nx">Int64</span></a><span class="w">
+</span><span class="w">	</span><span id="AtomicMetrics.ResendRequests"><span class="nx">ResendRequests</span></span><span class="w">   </span><a href="https://pkg.go.dev/sync/atomic"><span class="nx">atomic</span></a><span class="p">.</span><a href="https://pkg.go.dev/sync/atomic#Int64"><span class="nx">Int64</span></a><span class="w">
+</span><span class="w">	</span><span id="AtomicMetrics.Reconnects"><span class="nx">Reconnects</span></span><span class="w">       </span><a href="https://pkg.go.dev/sync/atomic"><span class="nx">atomic</span></a><span class="p">.</span><a href="https://pkg.go.dev/sync/atomic#Int64"><span class="nx">Int64</span></a><span class="w">
+</span><span class="p">}</span></pre>
+    <p>AtomicMetrics is a thread-safe in-memory Metrics implementation backed by atomic counters.
+<h5 id="AtomicMetrics.IncMessagesReceived">func (*AtomicMetrics) IncMessagesReceived</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="w"> </span><span class="o">*</span><a href="#AtomicMetrics"><span class="nx">AtomicMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncMessagesReceived</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <p>IncMessagesReceived increments the received-message counter.
+<h5 id="AtomicMetrics.IncMessagesSent">func (*AtomicMetrics) IncMessagesSent</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="w"> </span><span class="o">*</span><a href="#AtomicMetrics"><span class="nx">AtomicMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncMessagesSent</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <p>IncMessagesSent increments the sent-message counter.
+<h5 id="AtomicMetrics.IncReconnects">func (*AtomicMetrics) IncReconnects</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="w"> </span><span class="o">*</span><a href="#AtomicMetrics"><span class="nx">AtomicMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncReconnects</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <p>IncReconnects increments the reconnect counter.
+<h5 id="AtomicMetrics.IncRejects">func (*AtomicMetrics) IncRejects</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="w"> </span><span class="o">*</span><a href="#AtomicMetrics"><span class="nx">AtomicMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncRejects</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <p>IncRejects increments the reject counter.
+<h5 id="AtomicMetrics.IncResendRequests">func (*AtomicMetrics) IncResendRequests</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="w"> </span><span class="o">*</span><a href="#AtomicMetrics"><span class="nx">AtomicMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncResendRequests</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <p>IncResendRequests increments the resend-request counter.
+<h5 id="AtomicMetrics.Snapshot">func (*AtomicMetrics) Snapshot</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="w"> </span><span class="o">*</span><a href="#AtomicMetrics"><span class="nx">AtomicMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Snapshot</span><span class="p">()</span><span class="w"> </span><a href="#MetricsSnapshot"><span class="nx">MetricsSnapshot</span></a></pre>
+  <p>Snapshot returns a point-in-time copy of all counters.
+<h4 id="FileMessageLog">type FileMessageLog</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">FileMessageLog</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
+</span><span class="p">}</span></pre>
+    <p>FileMessageLog writes raw FIX wire messages to messages.log and events to event.log.
+<h5 id="NewFileMessageLog">func NewFileMessageLog</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewFileMessageLog</span><span class="p">(</span><span class="nx">dir</span><span class="p">,</span><span class="w"> </span><span class="nx">prefix</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="#FileMessageLog"><span class="nx">FileMessageLog</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>NewFileMessageLog creates or appends to &lt;prefix&gt;messages.log and &lt;prefix&gt;event.log in dir.
+<h5 id="FileMessageLog.Close">func (*FileMessageLog) Close</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">l</span><span class="w"> </span><span class="o">*</span><a href="#FileMessageLog"><span class="nx">FileMessageLog</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Close</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>Close closes both log files.
+<h5 id="FileMessageLog.OnEvent">func (*FileMessageLog) OnEvent</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">l</span><span class="w"> </span><span class="o">*</span><a href="#FileMessageLog"><span class="nx">FileMessageLog</span></a><span class="p">)</span><span class="w"> </span><span class="nf">OnEvent</span><span class="p">(</span><span class="nx">event</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <p>OnEvent logs a session event line.
+<h5 id="FileMessageLog.OnIncoming">func (*FileMessageLog) OnIncoming</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">l</span><span class="w"> </span><span class="o">*</span><a href="#FileMessageLog"><span class="nx">FileMessageLog</span></a><span class="p">)</span><span class="w"> </span><span class="nf">OnIncoming</span><span class="p">(</span><span class="nx">raw</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">)</span></pre>
+  <p>OnIncoming logs an inbound raw FIX message.
+<h5 id="FileMessageLog.OnOutgoing">func (*FileMessageLog) OnOutgoing</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">l</span><span class="w"> </span><span class="o">*</span><a href="#FileMessageLog"><span class="nx">FileMessageLog</span></a><span class="p">)</span><span class="w"> </span><span class="nf">OnOutgoing</span><span class="p">(</span><span class="nx">raw</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">)</span></pre>
+  <p>OnOutgoing logs an outbound raw FIX message.
+<h4 id="FixEngine">type FixEngine</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">FixEngine</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.Initiator"><span class="nx">Initiator</span></span><span class="w"> </span><span class="o">*</span><a href="../network"><span class="nx">network</span></a><span class="p">.</span><a href="../network#Initiator"><span class="nx">Initiator</span></a><span class="w">
+</span><span class="w">	</span><span id="FixEngine.Conn"><span class="nx">Conn</span></span><span class="w">      </span><a href="https://pkg.go.dev/net"><span class="nx">net</span></a><span class="p">.</span><a href="https://pkg.go.dev/net#Conn"><span class="nx">Conn</span></a><span class="w">
+</span><span class="w">	</span><span id="FixEngine.Session"><span class="nx">Session</span></span><span class="w">   </span><span class="o">*</span><a href="session"><span class="nx">session</span></a><span class="p">.</span><a href="session#Session"><span class="nx">Session</span></a><span class="w">
+</span><span class="w">	</span><span id="FixEngine.Proc"><span class="nx">Proc</span></span><span class="w">      </span><span class="o">*</span><a href="handler"><span class="nx">handler</span></a><span class="p">.</span><a href="handler#Processor"><span class="nx">Processor</span></a><span class="w">
+</span><span class="w">	</span><span id="FixEngine.SM"><span class="nx">SM</span></span><span class="w">        </span><span class="o">*</span><a href="../state"><span class="nx">state</span></a><span class="p">.</span><a href="../state#StateMachine"><span class="nx">StateMachine</span></a><span class="w">
+</span><span class="w">	</span><span id="FixEngine.Store"><span class="nx">Store</span></span><span class="w">     </span><a href="../store"><span class="nx">store</span></a><span class="p">.</span><a href="../store#Store"><span class="nx">Store</span></a><span class="w">
+</span><span class="w">	</span><span id="FixEngine.SeqMgr"><span class="nx">SeqMgr</span></span><span class="w">    </span><span class="o">*</span><a href="#SeqManager"><span class="nx">SeqManager</span></a><span class="w">
+</span><span class="w">	</span><span id="FixEngine.Monitor"><span class="nx">Monitor</span></span><span class="w">   </span><span class="o">*</span><a href="#HeartbeatMonitor"><span class="nx">HeartbeatMonitor</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// configured CompIDs for outgoing admin messages</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.SenderCompID"><span class="nx">SenderCompID</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="FixEngine.TargetCompID"><span class="nx">TargetCompID</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">
+</span><span class="w">	</span><span class="c1">// application callbacks</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.App"><span class="nx">App</span></span><span class="w"> </span><a href="#Application"><span class="nx">Application</span></a><span class="w">
+</span><span class="w">
+</span><span class="w">	</span><span class="c1">// optional callback invoked on acceptor Logon with (beginStr, senderCompID, targetCompID)</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.OnLogonIdentify"><span class="nx">OnLogonIdentify</span></span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">beginStr</span><span class="p">,</span><span class="w"> </span><span class="nx">sender</span><span class="p">,</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
+</span><span class="w">	</span><span class="c1">// observability metrics</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.Metrics"><span class="nx">Metrics</span></span><span class="w"> </span><a href="#Metrics"><span class="nx">Metrics</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// optional raw FIX wire &amp; event logger</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.MessageLog"><span class="nx">MessageLog</span></span><span class="w"> </span><a href="#MessageLog"><span class="nx">MessageLog</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// logger for engine operations</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.Logger"><span class="nx">Logger</span></span><span class="w"> </span><span class="o">*</span><a href="https://pkg.go.dev/log/slog"><span class="nx">slog</span></a><span class="p">.</span><a href="https://pkg.go.dev/log/slog#Logger"><span class="nx">Logger</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// injected config reader (optional)</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.Config"><span class="nx">Config</span></span><span class="w"> </span><a href="../scheduler"><span class="nx">scheduler</span></a><span class="p">.</span><a href="../scheduler#ConfigReader"><span class="nx">ConfigReader</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// optional QuickFIX XML spec for codec &amp; validation</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.Spec"><span class="nx">Spec</span></span><span class="w"> </span><span class="o">*</span><a href="../fixmsg/spec"><span class="nx">spec</span></a><span class="p">.</span><a href="../fixmsg/spec#FixSpec"><span class="nx">FixSpec</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// optional application-layer QuickFIX XML spec (e.g., FIX50SP2)</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.AppSpec"><span class="nx">AppSpec</span></span><span class="w"> </span><span class="o">*</span><a href="../fixmsg/spec"><span class="nx">spec</span></a><span class="p">.</span><a href="../fixmsg/spec#FixSpec"><span class="nx">FixSpec</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// EnforceSeqNum enables inbound MsgSeqNum validation and gap recovery</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.EnforceSeqNum"><span class="nx">EnforceSeqNum</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// AcceptorMode enables automatic Logon reply on inbound Logon</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.AcceptorMode"><span class="nx">AcceptorMode</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// MaxSendingTimeDrift enables SendingTime (52) and PossDupFlag/OrigSendingTime checks when &gt; 0</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.MaxSendingTimeDrift"><span class="nx">MaxSendingTimeDrift</span></span><span class="w"> </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// BeginString overrides default &#34;FIX.4.4&#34; on outbound messages (e.g., &#34;FIXT.1.1&#34;)</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.BeginString"><span class="nx">BeginString</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// DefaultApplVerID stamps tag 1137 on outbound Logon when BeginString == &#34;FIXT.1.1&#34;</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.DefaultApplVerID"><span class="nx">DefaultApplVerID</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// ResendRequestChunkSize caps EndSeqNo on outbound ResendRequest when &gt; 0</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.ResendRequestChunkSize"><span class="nx">ResendRequestChunkSize</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// EnableNextExpectedMsgSeqNum stamps tag 789 on Logon and replays missed outbound msgs on inbound 789</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.EnableNextExpectedMsgSeqNum"><span class="nx">EnableNextExpectedMsgSeqNum</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// EnableLastMsgSeqNumProcessed stamps tag 369 on outbound messages</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.EnableLastMsgSeqNumProcessed"><span class="nx">EnableLastMsgSeqNumProcessed</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// DisablePersistMessages skips Store.SaveMessage on outbound messages (gap-fill-only mode)</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.DisablePersistMessages"><span class="nx">DisablePersistMessages</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// DisableRequireOrigSendingTime skips requiring tag 122 when PossDupFlag=Y</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.DisableRequireOrigSendingTime"><span class="nx">DisableRequireOrigSendingTime</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// CheckCompID verifies inbound SenderCompID (49) == TargetCompID and TargetCompID (56) == SenderCompID</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.CheckCompID"><span class="nx">CheckCompID</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">
+</span><span class="w">	</span><span class="c1">// scheduler for config-driven actions</span><span class="w">
+</span><span class="w">	</span><span id="FixEngine.Scheduler"><span class="nx">Scheduler</span></span><span class="w"> </span><span class="o">*</span><a href="../scheduler"><span class="nx">scheduler</span></a><span class="p">.</span><a href="../scheduler#RuntimeScheduler"><span class="nx">RuntimeScheduler</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
+</span><span class="p">}</span></pre>
+    <p>FixEngine holds components needed for a session.
+<h5 id="NewFixEngine">func NewFixEngine</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewFixEngine</span><span class="p">(</span><span class="nx">init</span><span class="w"> </span><span class="o">*</span><a href="../network"><span class="nx">network</span></a><span class="p">.</span><a href="../network#Initiator"><span class="nx">Initiator</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a></pre>
+  <h5 id="NewFixEngineFromSettings">func NewFixEngineFromSettings</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewFixEngineFromSettings</span><span class="p">(</span><span class="nx">cfg</span><span class="w"> </span><a href="#SessionSettings"><span class="nx">SessionSettings</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>NewFixEngineFromSettings constructs and wires a FixEngine from SessionSettings.
+<h5 id="FixEngine.AttachSession">func (*FixEngine) AttachSession</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">AttachSession</span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="session"><span class="nx">session</span></a><span class="p">.</span><a href="session#Session"><span class="nx">Session</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>AttachSession attaches an existing Session to the engine and starts monitor and heartbeat sender.
+<h5 id="FixEngine.CheckIncomingSeqNum">func (*FixEngine) CheckIncomingSeqNum</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">CheckIncomingSeqNum</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>CheckIncomingSeqNum validates inbound MsgSeqNum (tag 34), advances
+SeqMgr.Incoming() on match, triggers ResendRequest on a gap, and rejects
+lower-than-expected sequence numbers unless PossDupFlag=Y.
+<h5 id="FixEngine.CheckSendingTime">func (*FixEngine) CheckSendingTime</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">CheckSendingTime</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>CheckSendingTime validates SendingTime (52) against MaxSendingTimeDrift and,
+when PossDupFlag (43) == &quot;Y&quot;, validates OrigSendingTime (122) &lt;= SendingTime (52).
+<h5 id="FixEngine.Close">func (*FixEngine) Close</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Close</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <h5 id="FixEngine.CompIDs">func (*FixEngine) CompIDs</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">CompIDs</span><span class="p">()</span><span class="w"> </span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <p>CompIDs returns the configured SenderCompID and TargetCompID.
+<h5 id="FixEngine.Connect">func (*FixEngine) Connect</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Connect</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <h5 id="FixEngine.DetachSession">func (*FixEngine) DetachSession</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">DetachSession</span><span class="p">()</span></pre>
+  <p>DetachSession stops heartbeat and monitor and detaches session
+<h5 id="FixEngine.GetApp">func (*FixEngine) GetApp</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">GetApp</span><span class="p">()</span><span class="w"> </span><a href="handler"><span class="nx">handler</span></a><span class="p">.</span><a href="handler#Application"><span class="nx">Application</span></a></pre>
+  <p>GetApp returns the application callback handler.
+<h5 id="FixEngine.GetLogger">func (*FixEngine) GetLogger</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">GetLogger</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><a href="https://pkg.go.dev/log/slog"><span class="nx">slog</span></a><span class="p">.</span><a href="https://pkg.go.dev/log/slog#Logger"><span class="nx">Logger</span></a></pre>
+  <h5 id="FixEngine.GetSeqMgr">func (*FixEngine) GetSeqMgr</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">GetSeqMgr</span><span class="p">()</span><span class="w"> </span><a href="handler"><span class="nx">handler</span></a><span class="p">.</span><a href="handler#SeqMgrI"><span class="nx">SeqMgrI</span></a></pre>
+  <p>GetSeqMgr returns the sequence manager.
+<h5 id="FixEngine.GetSessionID">func (*FixEngine) GetSessionID</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">GetSessionID</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a></pre>
+  <p>GetSessionID returns the session ID.
+<h5 id="FixEngine.HandleIncoming">func (*FixEngine) HandleIncoming</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">HandleIncoming</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>HandleIncoming processes an incoming FIX message using registered handlers.
+<h5 id="FixEngine.Logout">func (*FixEngine) Logout</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Logout</span><span class="p">(</span><span class="nx">timeout</span><span class="w"> </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>Logout sends a FIX Logout (35=5), waits up to timeout for the peer&apos;s Logout
+reply to transition the state machine to Disconnected, and then closes the engine.
+<h5 id="FixEngine.SendMessage">func (*FixEngine) SendMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SendMessage</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>SendMessage sends a FIX message with automatic field setup (CompIDs, SeqNum, SendingTime).
+<h5 id="FixEngine.SessionSend">func (*FixEngine) SessionSend</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SessionSend</span><span class="p">(</span><span class="nx">b</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <h5 id="FixEngine.SetApplication">func (*FixEngine) SetApplication</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetApplication</span><span class="p">(</span><span class="nx">app</span><span class="w"> </span><a href="#Application"><span class="nx">Application</span></a><span class="p">)</span></pre>
+  <p>SetApplication sets the application callback handler.
+<h5 id="FixEngine.SetConfig">func (*FixEngine) SetConfig</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetConfig</span><span class="p">(</span><span class="nx">mgr</span><span class="w"> </span><a href="../scheduler"><span class="nx">scheduler</span></a><span class="p">.</span><a href="../scheduler#ConfigReader"><span class="nx">ConfigReader</span></a><span class="p">)</span></pre>
+  <p>SetConfig injects a scheduler.ConfigReader into the engine.
+<h5 id="FixEngine.SetEnforceSeqNum">func (*FixEngine) SetEnforceSeqNum</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetEnforceSeqNum</span><span class="p">(</span><span class="nx">v</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="p">)</span></pre>
+  <p>SetEnforceSeqNum enables or disables inbound MsgSeqNum validation.
+<h5 id="FixEngine.SetMaxSendingTimeDrift">func (*FixEngine) SetMaxSendingTimeDrift</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetMaxSendingTimeDrift</span><span class="p">(</span><span class="nx">d</span><span class="w"> </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="p">)</span></pre>
+  <p>SetMaxSendingTimeDrift configures the maximum allowed clock skew for SendingTime (52).
+A duration &lt;= 0 disables SendingTime and PossDupFlag/OrigSendingTime checks.
+<h5 id="FixEngine.SetMessageLog">func (*FixEngine) SetMessageLog</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetMessageLog</span><span class="p">(</span><span class="nx">l</span><span class="w"> </span><a href="#MessageLog"><span class="nx">MessageLog</span></a><span class="p">)</span></pre>
+  <p>SetMessageLog configures the MessageLog on the engine.
+<h5 id="FixEngine.SetMetrics">func (*FixEngine) SetMetrics</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetMetrics</span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><a href="#Metrics"><span class="nx">Metrics</span></a><span class="p">)</span></pre>
+  <p>SetMetrics configures the Metrics implementation on the engine.
+<h5 id="FixEngine.SetReconnectParams">func (*FixEngine) SetReconnectParams</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetReconnectParams</span><span class="p">(</span><span class="nx">initial</span><span class="p">,</span><span class="w"> </span><span class="nx">max</span><span class="w"> </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="p">,</span><span class="w"> </span><span class="nx">enable</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="p">)</span></pre>
+  <p>SetReconnectParams configures reconnect/backoff policy.
+<h5 id="FixEngine.SetSessionID">func (*FixEngine) SetSessionID</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetSessionID</span><span class="p">(</span><span class="nx">sid</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <p>SetSessionID sets the session ID for application callbacks.
+<h5 id="FixEngine.SetSpec">func (*FixEngine) SetSpec</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetSpec</span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg/spec"><span class="nx">spec</span></a><span class="p">.</span><a href="../fixmsg/spec#FixSpec"><span class="nx">FixSpec</span></a><span class="p">)</span></pre>
+  <p>SetSpec configures the QuickFIX XML spec on the engine, processor, and session codec.
+<h5 id="FixEngine.SetSpecs">func (*FixEngine) SetSpecs</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetSpecs</span><span class="p">(</span><span class="nx">transportSpec</span><span class="p">,</span><span class="w"> </span><span class="nx">appSpec</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg/spec"><span class="nx">spec</span></a><span class="p">.</span><a href="../fixmsg/spec#FixSpec"><span class="nx">FixSpec</span></a><span class="p">)</span></pre>
+  <p>SetSpecs configures split transport (e.g. FIXT11) and application (e.g. FIX50SP2) specs.
+<h5 id="FixEngine.SetupComponents">func (*FixEngine) SetupComponents</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetupComponents</span><span class="p">(</span><span class="nx">sm</span><span class="w"> </span><span class="o">*</span><a href="../state"><span class="nx">state</span></a><span class="p">.</span><a href="../state#StateMachine"><span class="nx">StateMachine</span></a><span class="p">,</span><span class="w"> </span><span class="nx">st</span><span class="w"> </span><a href="../store"><span class="nx">store</span></a><span class="p">.</span><a href="../store#Store"><span class="nx">Store</span></a><span class="p">)</span></pre>
+  <p>SetupComponents wires state machine and store into the engine and registers handlers.
+Also loads TLS configuration from config if ssl_* keys are present.
+<h5 id="FixEngine.StartScheduler">func (*FixEngine) StartScheduler</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">StartScheduler</span><span class="p">()</span></pre>
+  <p>StartScheduler begins the runtime scheduler
+<h5 id="FixEngine.StopScheduler">func (*FixEngine) StopScheduler</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">StopScheduler</span><span class="p">()</span></pre>
+  <p>StopScheduler halts the runtime scheduler
+<h5 id="FixEngine.StopSession">func (*FixEngine) StopSession</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">StopSession</span><span class="p">()</span></pre>
+  <p>StopSession safely stops the currently attached session, if any.
+<h4 id="HeartbeatMonitor">type HeartbeatMonitor</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">HeartbeatMonitor</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="HeartbeatMonitor.Interval"><span class="nx">Interval</span></span><span class="w">       </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="w">
+</span><span class="w">	</span><span id="HeartbeatMonitor.TestReqTimeout"><span class="nx">TestReqTimeout</span></span><span class="w"> </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
+</span><span class="p">}</span></pre>
+    <p>HeartbeatMonitor monitors inbound traffic and sends TestRequest when peer misses heartbeats.
+<h5 id="NewHeartbeatMonitor">func NewHeartbeatMonitor</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewHeartbeatMonitor</span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="nx">heartbeatEngine</span><span class="p">,</span><span class="w"> </span><span class="nx">interval</span><span class="p">,</span><span class="w"> </span><span class="nx">testReqTimeout</span><span class="w"> </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="#HeartbeatMonitor"><span class="nx">HeartbeatMonitor</span></a></pre>
+  <h5 id="HeartbeatMonitor.Seen">func (*HeartbeatMonitor) Seen</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">h</span><span class="w"> </span><span class="o">*</span><a href="#HeartbeatMonitor"><span class="nx">HeartbeatMonitor</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Seen</span><span class="p">()</span></pre>
+  <h5 id="HeartbeatMonitor.Start">func (*HeartbeatMonitor) Start</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">h</span><span class="w"> </span><span class="o">*</span><a href="#HeartbeatMonitor"><span class="nx">HeartbeatMonitor</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Start</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><a href="https://pkg.go.dev/context"><span class="nx">context</span></a><span class="p">.</span><a href="https://pkg.go.dev/context#Context"><span class="nx">Context</span></a><span class="p">)</span></pre>
+  <h5 id="HeartbeatMonitor.Stop">func (*HeartbeatMonitor) Stop</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">h</span><span class="w"> </span><span class="o">*</span><a href="#HeartbeatMonitor"><span class="nx">HeartbeatMonitor</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Stop</span><span class="p">()</span></pre>
+  <h4 id="LifecycleHooks">type LifecycleHooks</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">LifecycleHooks</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><a href="handler"><span class="nx">handler</span></a><span class="p">.</span><a href="handler#LifecycleHooks"><span class="nx">LifecycleHooks</span></a></pre>
+    <p>LifecycleHooks, AdminCallbacks, AppCallbacks, and Application are aliased
+to engine/handler so both packages share one canonical interface definition.
+<h4 id="MessageLog">type MessageLog</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">MessageLog</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="MessageLog.OnIncoming"><span class="nf">OnIncoming</span></span><span class="p">(</span><span class="nx">raw</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">)</span><span class="w">
+</span><span class="w">	</span><span id="MessageLog.OnOutgoing"><span class="nf">OnOutgoing</span></span><span class="p">(</span><span class="nx">raw</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">)</span><span class="w">
+</span><span class="w">	</span><span id="MessageLog.OnEvent"><span class="nf">OnEvent</span></span><span class="p">(</span><span class="nx">event</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
+</span><span class="w">	</span><span id="MessageLog.Close"><span class="nf">Close</span></span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="w">
+</span><span class="p">}</span></pre>
+    <p>MessageLog records raw inbound/outbound FIX wire messages and session events.
+<h4 id="Metrics">type Metrics</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">Metrics</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="Metrics.IncMessagesSent"><span class="nf">IncMessagesSent</span></span><span class="p">(</span><span class="nx">sessionID</span><span class="p">,</span><span class="w"> </span><span class="nx">msgType</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
+</span><span class="w">	</span><span id="Metrics.IncMessagesReceived"><span class="nf">IncMessagesReceived</span></span><span class="p">(</span><span class="nx">sessionID</span><span class="p">,</span><span class="w"> </span><span class="nx">msgType</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
+</span><span class="w">	</span><span id="Metrics.IncRejects"><span class="nf">IncRejects</span></span><span class="p">(</span><span class="nx">sessionID</span><span class="p">,</span><span class="w"> </span><span class="nx">reason</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
+</span><span class="w">	</span><span id="Metrics.IncResendRequests"><span class="nf">IncResendRequests</span></span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
+</span><span class="w">	</span><span id="Metrics.IncReconnects"><span class="nf">IncReconnects</span></span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w">
+</span><span class="p">}</span></pre>
+    <p>Metrics defines observability hooks for FixEngine and MultiSessionEngine.
+<h4 id="MetricsSnapshot">type MetricsSnapshot</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">MetricsSnapshot</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="MetricsSnapshot.MessagesSent"><span class="nx">MessagesSent</span></span><span class="w">     </span><a href="https://pkg.go.dev/builtin#int64"><span class="kt">int64</span></a><span class="w">
+</span><span class="w">	</span><span id="MetricsSnapshot.MessagesReceived"><span class="nx">MessagesReceived</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int64"><span class="kt">int64</span></a><span class="w">
+</span><span class="w">	</span><span id="MetricsSnapshot.Rejects"><span class="nx">Rejects</span></span><span class="w">          </span><a href="https://pkg.go.dev/builtin#int64"><span class="kt">int64</span></a><span class="w">
+</span><span class="w">	</span><span id="MetricsSnapshot.ResendRequests"><span class="nx">ResendRequests</span></span><span class="w">   </span><a href="https://pkg.go.dev/builtin#int64"><span class="kt">int64</span></a><span class="w">
+</span><span class="w">	</span><span id="MetricsSnapshot.Reconnects"><span class="nx">Reconnects</span></span><span class="w">       </span><a href="https://pkg.go.dev/builtin#int64"><span class="kt">int64</span></a><span class="w">
+</span><span class="p">}</span></pre>
+    <p>MetricsSnapshot holds a point-in-time copy of AtomicMetrics counters.
+<h4 id="MultiSessionEngine">type MultiSessionEngine</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">MultiSessionEngine</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">
+</span><span class="w">	</span><span class="c1">// Acceptor listens for incoming connections</span><span class="w">
+</span><span class="w">	</span><span id="MultiSessionEngine.Acceptor"><span class="nx">Acceptor</span></span><span class="w"> </span><span class="o">*</span><a href="../network"><span class="nx">network</span></a><span class="p">.</span><a href="../network#Acceptor"><span class="nx">Acceptor</span></a><span class="w">
+</span><span class="w">
+</span><span class="w">	</span><span class="c1">// Application callback interface (shared across all sessions)</span><span class="w">
+</span><span class="w">	</span><span id="MultiSessionEngine.App"><span class="nx">App</span></span><span class="w"> </span><a href="#Application"><span class="nx">Application</span></a><span class="w">
+</span><span class="w">
+</span><span class="w">	</span><span class="c1">// Per-session factories (for creating state machines and stores)</span><span class="w">
+</span><span class="w">	</span><span id="MultiSessionEngine.StateMachineFactory"><span class="nx">StateMachineFactory</span></span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="../state"><span class="nx">state</span></a><span class="p">.</span><a href="../state#StateMachine"><span class="nx">StateMachine</span></a><span class="w">
+</span><span class="w">	</span><span id="MultiSessionEngine.StoreFactory"><span class="nx">StoreFactory</span></span><span class="w">        </span><span class="kd">func</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="../store"><span class="nx">store</span></a><span class="p">.</span><a href="../store#Store"><span class="nx">Store</span></a><span class="w">
+</span><span class="w">	</span><span id="MultiSessionEngine.Metrics"><span class="nx">Metrics</span></span><span class="w">             </span><a href="#Metrics"><span class="nx">Metrics</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
+</span><span class="p">}</span></pre>
+    <p>MultiSessionEngine manages multiple concurrent FIX sessions.
+It supports acceptor-mode operation where multiple initiators can connect
+to a single acceptor, each establishing its own independent session.
+<h5 id="NewMultiSessionEngine">func NewMultiSessionEngine</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewMultiSessionEngine</span><span class="p">(</span><span class="nx">addr</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a></pre>
+  <p>NewMultiSessionEngine creates a new multi-session engine for the given address.
+<h5 id="NewMultiSessionEngineFromSettings">func NewMultiSessionEngineFromSettings</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewMultiSessionEngineFromSettings</span><span class="p">(</span><span class="nx">addr</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">cfg</span><span class="w"> </span><a href="#SessionSettings"><span class="nx">SessionSettings</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>NewMultiSessionEngineFromSettings constructs a MultiSessionEngine with optional TLS from SessionSettings.
+<h5 id="MultiSessionEngine.BroadcastMessage">func (*MultiSessionEngine) BroadcastMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">BroadcastMessage</span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>BroadcastMessage sends a message to all active sessions.
+<h5 id="MultiSessionEngine.GetSession">func (*MultiSessionEngine) GetSession</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">GetSession</span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="#FixEngine"><span class="nx">FixEngine</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="p">)</span></pre>
+  <p>GetSession retrieves a session by ID (read-only).
+<h5 id="MultiSessionEngine.RegisterSessionSettings">func (*MultiSessionEngine) RegisterSessionSettings</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">RegisterSessionSettings</span><span class="p">(</span><span class="nx">cfg</span><span class="w"> </span><a href="#SessionSettings"><span class="nx">SessionSettings</span></a><span class="p">)</span></pre>
+  <p>RegisterSessionSettings registers per-session SessionSettings keyed by
+&quot;BeginString:SenderCompID:TargetCompID&quot;.
+<h5 id="MultiSessionEngine.SessionCount">func (*MultiSessionEngine) SessionCount</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SessionCount</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a></pre>
+  <p>SessionCount returns the number of active sessions.
+<h5 id="MultiSessionEngine.SessionIDs">func (*MultiSessionEngine) SessionIDs</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SessionIDs</span><span class="p">()</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a></pre>
+  <p>SessionIDs returns all active session IDs (for monitoring).
+<h5 id="MultiSessionEngine.SetApplication">func (*MultiSessionEngine) SetApplication</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetApplication</span><span class="p">(</span><span class="nx">app</span><span class="w"> </span><a href="#Application"><span class="nx">Application</span></a><span class="p">)</span></pre>
+  <p>SetApplication sets the application callback for all sessions.
+<h5 id="MultiSessionEngine.SetDefaultSettings">func (*MultiSessionEngine) SetDefaultSettings</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetDefaultSettings</span><span class="p">(</span><span class="nx">cfg</span><span class="w"> </span><a href="#SessionSettings"><span class="nx">SessionSettings</span></a><span class="p">)</span></pre>
+  <h5 id="MultiSessionEngine.SetMetrics">func (*MultiSessionEngine) SetMetrics</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetMetrics</span><span class="p">(</span><span class="nx">metrics</span><span class="w"> </span><a href="#Metrics"><span class="nx">Metrics</span></a><span class="p">)</span></pre>
+  <p>SetMetrics sets the Metrics implementation propagated to all accepted sessions.
+<h5 id="MultiSessionEngine.SetStateMachineFactory">func (*MultiSessionEngine) SetStateMachineFactory</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetStateMachineFactory</span><span class="p">(</span><span class="nx">factory</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="../state"><span class="nx">state</span></a><span class="p">.</span><a href="../state#StateMachine"><span class="nx">StateMachine</span></a><span class="p">)</span></pre>
+  <p>SetStateMachineFactory sets the factory function for creating state machines per session.
+<h5 id="MultiSessionEngine.SetStoreFactory">func (*MultiSessionEngine) SetStoreFactory</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetStoreFactory</span><span class="p">(</span><span class="nx">factory</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="../store"><span class="nx">store</span></a><span class="p">.</span><a href="../store#Store"><span class="nx">Store</span></a><span class="p">)</span></pre>
+  <p>SetStoreFactory sets the factory function for creating stores per session.
+<h5 id="MultiSessionEngine.Start">func (*MultiSessionEngine) Start</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Start</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>Start begins accepting incoming connections.
+Each connection creates a new session with a unique session ID.
+<h5 id="MultiSessionEngine.Stop">func (*MultiSessionEngine) Stop</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Stop</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>Stop closes all active sessions and stops accepting new connections.
+<h5 id="MultiSessionEngine.WithTLS">func (*MultiSessionEngine) WithTLS</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a><span class="p">)</span><span class="w"> </span><span class="nf">WithTLS</span><span class="p">(</span><span class="nx">cfg</span><span class="w"> </span><span class="o">*</span><a href="https://pkg.go.dev/crypto/tls"><span class="nx">tls</span></a><span class="p">.</span><a href="https://pkg.go.dev/crypto/tls#Config"><span class="nx">Config</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="#MultiSessionEngine"><span class="nx">MultiSessionEngine</span></a></pre>
+  <p>WithTLS configures TLS on the underlying Acceptor.
+<h4 id="NoOpApplication">type NoOpApplication</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">NoOpApplication</span><span class="w"> </span><span class="kd">struct</span><span class="p">{}</span></pre>
+    <p>NoOpApplication is a default implementation of Application that does nothing.
+Use this when you don&apos;t need application callbacks.
+<h5 id="NoOpApplication.FromAdmin">func (*NoOpApplication) FromAdmin</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">n</span><span class="w"> </span><span class="o">*</span><a href="#NoOpApplication"><span class="nx">NoOpApplication</span></a><span class="p">)</span><span class="w"> </span><span class="nf">FromAdmin</span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <h5 id="NoOpApplication.FromApp">func (*NoOpApplication) FromApp</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">n</span><span class="w"> </span><span class="o">*</span><a href="#NoOpApplication"><span class="nx">NoOpApplication</span></a><span class="p">)</span><span class="w"> </span><span class="nf">FromApp</span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <h5 id="NoOpApplication.OnCreate">func (*NoOpApplication) OnCreate</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">n</span><span class="w"> </span><span class="o">*</span><a href="#NoOpApplication"><span class="nx">NoOpApplication</span></a><span class="p">)</span><span class="w"> </span><span class="nf">OnCreate</span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <h5 id="NoOpApplication.OnLogon">func (*NoOpApplication) OnLogon</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">n</span><span class="w"> </span><span class="o">*</span><a href="#NoOpApplication"><span class="nx">NoOpApplication</span></a><span class="p">)</span><span class="w"> </span><span class="nf">OnLogon</span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <h5 id="NoOpApplication.OnLogout">func (*NoOpApplication) OnLogout</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">n</span><span class="w"> </span><span class="o">*</span><a href="#NoOpApplication"><span class="nx">NoOpApplication</span></a><span class="p">)</span><span class="w"> </span><span class="nf">OnLogout</span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <h5 id="NoOpApplication.OnMessage">func (*NoOpApplication) OnMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">n</span><span class="w"> </span><span class="o">*</span><a href="#NoOpApplication"><span class="nx">NoOpApplication</span></a><span class="p">)</span><span class="w"> </span><span class="nf">OnMessage</span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <h5 id="NoOpApplication.OnReject">func (*NoOpApplication) OnReject</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">n</span><span class="w"> </span><span class="o">*</span><a href="#NoOpApplication"><span class="nx">NoOpApplication</span></a><span class="p">)</span><span class="w"> </span><span class="nf">OnReject</span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">reason</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <h5 id="NoOpApplication.ToAdmin">func (*NoOpApplication) ToAdmin</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">n</span><span class="w"> </span><span class="o">*</span><a href="#NoOpApplication"><span class="nx">NoOpApplication</span></a><span class="p">)</span><span class="w"> </span><span class="nf">ToAdmin</span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <h5 id="NoOpApplication.ToApp">func (*NoOpApplication) ToApp</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">n</span><span class="w"> </span><span class="o">*</span><a href="#NoOpApplication"><span class="nx">NoOpApplication</span></a><span class="p">)</span><span class="w"> </span><span class="nf">ToApp</span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="../fixmsg"><span class="nx">fixmsg</span></a><span class="p">.</span><a href="../fixmsg#FixMessage"><span class="nx">FixMessage</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <h4 id="NoOpMetrics">type NoOpMetrics</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">NoOpMetrics</span><span class="w"> </span><span class="kd">struct</span><span class="p">{}</span></pre>
+    <p>NoOpMetrics is the default zero-overhead Metrics implementation.
+<h5 id="NoOpMetrics.IncMessagesReceived">func (NoOpMetrics) IncMessagesReceived</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><a href="#NoOpMetrics"><span class="nx">NoOpMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncMessagesReceived</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <p>IncMessagesReceived is a no-op.
+<h5 id="NoOpMetrics.IncMessagesSent">func (NoOpMetrics) IncMessagesSent</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><a href="#NoOpMetrics"><span class="nx">NoOpMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncMessagesSent</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <p>IncMessagesSent is a no-op.
+<h5 id="NoOpMetrics.IncReconnects">func (NoOpMetrics) IncReconnects</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><a href="#NoOpMetrics"><span class="nx">NoOpMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncReconnects</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <p>IncReconnects is a no-op.
+<h5 id="NoOpMetrics.IncRejects">func (NoOpMetrics) IncRejects</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><a href="#NoOpMetrics"><span class="nx">NoOpMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncRejects</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <p>IncRejects is a no-op.
+<h5 id="NoOpMetrics.IncResendRequests">func (NoOpMetrics) IncResendRequests</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><a href="#NoOpMetrics"><span class="nx">NoOpMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncResendRequests</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <p>IncResendRequests is a no-op.
+<h4 id="SeqManager">type SeqManager</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">SeqManager</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
+</span><span class="p">}</span></pre>
+    <p>SeqManager manages incoming and outgoing sequence numbers and persists them to store.
+<h5 id="NewSeqManager">func NewSeqManager</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewSeqManager</span><span class="p">(</span><span class="nx">st</span><span class="w"> </span><a href="../store"><span class="nx">store</span></a><span class="p">.</span><a href="../store#Store"><span class="nx">Store</span></a><span class="p">,</span><span class="w"> </span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="#SeqManager"><span class="nx">SeqManager</span></a></pre>
+  <h5 id="SeqManager.Incoming">func (*SeqManager) Incoming</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#SeqManager"><span class="nx">SeqManager</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Incoming</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a></pre>
+  <h5 id="SeqManager.IncrementIncoming">func (*SeqManager) IncrementIncoming</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#SeqManager"><span class="nx">SeqManager</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncrementIncoming</span><span class="p">()</span><span class="w"> </span><span class="p">(</span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <h5 id="SeqManager.IncrementOutgoing">func (*SeqManager) IncrementOutgoing</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#SeqManager"><span class="nx">SeqManager</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncrementOutgoing</span><span class="p">()</span><span class="w"> </span><span class="p">(</span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <h5 id="SeqManager.Outgoing">func (*SeqManager) Outgoing</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#SeqManager"><span class="nx">SeqManager</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Outgoing</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a></pre>
+  <h5 id="SeqManager.SetIncoming">func (*SeqManager) SetIncoming</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#SeqManager"><span class="nx">SeqManager</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetIncoming</span><span class="p">(</span><span class="nx">n</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <h5 id="SeqManager.SetOutgoing">func (*SeqManager) SetOutgoing</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><a href="#SeqManager"><span class="nx">SeqManager</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SetOutgoing</span><span class="p">(</span><span class="nx">n</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <h4 id="SessionSettings">type SessionSettings</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">SessionSettings</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.BeginString"><span class="nx">BeginString</span></span><span class="w">                   </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.DefaultApplVerID"><span class="nx">DefaultApplVerID</span></span><span class="w">              </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.SenderCompID"><span class="nx">SenderCompID</span></span><span class="w">                  </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.TargetCompID"><span class="nx">TargetCompID</span></span><span class="w">                  </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.ConnectAddr"><span class="nx">ConnectAddr</span></span><span class="w">                   </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.FailoverAddrs"><span class="nx">FailoverAddrs</span></span><span class="w">                 </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.ListenAddr"><span class="nx">ListenAddr</span></span><span class="w">                    </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.HeartbeatInterval"><span class="nx">HeartbeatInterval</span></span><span class="w">             </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.EnforceSeqNum"><span class="nx">EnforceSeqNum</span></span><span class="w">                 </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.MaxSendingTimeDrift"><span class="nx">MaxSendingTimeDrift</span></span><span class="w">           </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.StoreType"><span class="nx">StoreType</span></span><span class="w">                     </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.StorePath"><span class="nx">StorePath</span></span><span class="w">                     </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.SpecFile"><span class="nx">SpecFile</span></span><span class="w">                      </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.AppSpecFile"><span class="nx">AppSpecFile</span></span><span class="w">                   </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.SSLCertFile"><span class="nx">SSLCertFile</span></span><span class="w">                   </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.SSLKeyFile"><span class="nx">SSLKeyFile</span></span><span class="w">                    </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.SSLCAFile"><span class="nx">SSLCAFile</span></span><span class="w">                     </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.SSLServerName"><span class="nx">SSLServerName</span></span><span class="w">                 </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.SSLMinVersion"><span class="nx">SSLMinVersion</span></span><span class="w">                 </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.ResendRequestChunkSize"><span class="nx">ResendRequestChunkSize</span></span><span class="w">        </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.EnableNextExpectedMsgSeqNum"><span class="nx">EnableNextExpectedMsgSeqNum</span></span><span class="w">   </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.EnableLastMsgSeqNumProcessed"><span class="nx">EnableLastMsgSeqNumProcessed</span></span><span class="w">  </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.DisablePersistMessages"><span class="nx">DisablePersistMessages</span></span><span class="w">        </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.DisableRequireOrigSendingTime"><span class="nx">DisableRequireOrigSendingTime</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionSettings.CheckCompID"><span class="nx">CheckCompID</span></span><span class="w">                   </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="p">}</span></pre>
+    <p>SessionSettings configures a FixEngine or MultiSessionEngine session without
+coupling engine to any specific config file format.
+<h3 id="pkg-directories">Directories</h3>
+
+<table>
+  <tbody>
+    <tr>
+        <td><a href="handler">handler</a></td>
+        <td>Package handler provides FIX message routing and default admin message handlers.</td>
+      </tr>
+    <tr>
+        <td><a href="session">session</a></td>
+        <td>Package session manages TCP/TLS framing, read/write loops, and codec dispatch for a FIX connection.</td>
+      </tr>
+    </tbody>
+</table>
+</main>
+    <hr>
+    <footer>
+      <small id="generated-by-footer">
+        Generated with <a href="https://abhinav.github.io/doc2go/">doc2go</a>
+      </small>
+    </footer>
+    <script src="../_/js/permalink.js"></script></body>
+</html>
