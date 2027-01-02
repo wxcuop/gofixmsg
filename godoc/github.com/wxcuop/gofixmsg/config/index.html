@@ -77,6 +77,7 @@ using the provided passphrase. If the value is not prefixed, it is returned as-i
 </span><span class="w">	</span><span id="SessionConfig.TargetCompID"><span class="nx">TargetCompID</span></span><span class="w">        </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
 </span><span class="w">	</span><span id="SessionConfig.ListenAddr"><span class="nx">ListenAddr</span></span><span class="w">          </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
 </span><span class="w">	</span><span id="SessionConfig.ConnectAddr"><span class="nx">ConnectAddr</span></span><span class="w">         </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionConfig.FailoverAddrs"><span class="nx">FailoverAddrs</span></span><span class="w">       </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
 </span><span class="w">	</span><span id="SessionConfig.HeartbeatInterval"><span class="nx">HeartbeatInterval</span></span><span class="w">   </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="w">
 </span><span class="w">	</span><span id="SessionConfig.EnforceSeqNum"><span class="nx">EnforceSeqNum</span></span><span class="w">       </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
 </span><span class="w">	</span><span id="SessionConfig.MaxSendingTimeDrift"><span class="nx">MaxSendingTimeDrift</span></span><span class="w"> </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="w">
@@ -87,6 +88,8 @@ using the provided passphrase. If the value is not prefixed, it is returned as-i
 </span><span class="w">	</span><span id="SessionConfig.SSLCertFile"><span class="nx">SSLCertFile</span></span><span class="w">         </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
 </span><span class="w">	</span><span id="SessionConfig.SSLKeyFile"><span class="nx">SSLKeyFile</span></span><span class="w">          </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
 </span><span class="w">	</span><span id="SessionConfig.SSLCAFile"><span class="nx">SSLCAFile</span></span><span class="w">           </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionConfig.SSLServerName"><span class="nx">SSLServerName</span></span><span class="w">       </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="SessionConfig.SSLMinVersion"><span class="nx">SSLMinVersion</span></span><span class="w">       </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
 </span><span class="p">}</span></pre>
     <p>SessionConfig holds parsed QuickFIX-style [DEFAULT] + [SESSION] configuration.
 <h5 id="LoadSessions">func LoadSessions</h5>

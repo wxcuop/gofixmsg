@@ -22,6 +22,7 @@
 <h3 id="pkg-index">Index</h3>
 <ul>
   <li><a href="#LoadTLSConfig">func LoadTLSConfig(certFile, keyFile, caFile string) (*tls.Config, error)</a></li>
+  <li><a href="#LoadTLSConfigWithOptions">func LoadTLSConfigWithOptions(opts TLSOptions) (*tls.Config, error)</a></li>
   <li>
       <a href="#Acceptor">type Acceptor</a>
       <ul>
@@ -55,8 +56,12 @@
       <ul>
           <li><a href="#NewInitiator">func NewInitiator(addr string) *Initiator</a></li>
           <li><a href="#Initiator.Connect">func (i *Initiator) Connect() (*Conn, error)</a></li>
+          <li><a href="#Initiator.WithFailoverAddrs">func (i *Initiator) WithFailoverAddrs(addrs ...string) *Initiator</a></li>
           <li><a href="#Initiator.WithTLS">func (i *Initiator) WithTLS(cfg *tls.Config) *Initiator</a></li>
           </ul>
+      </li>
+  <li>
+      <a href="#TLSOptions">type TLSOptions</a>
       </li>
   </ul><h3 id="pkg-functions">Functions</h3>
   
@@ -65,8 +70,11 @@
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">LoadTLSConfig</span><span class="p">(</span><span class="nx">certFile</span><span class="p">,</span><span class="w"> </span><span class="nx">keyFile</span><span class="p">,</span><span class="w"> </span><span class="nx">caFile</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="https://pkg.go.dev/crypto/tls"><span class="nx">tls</span></a><span class="p">.</span><a href="https://pkg.go.dev/crypto/tls#Config"><span class="nx">Config</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
   <p>LoadTLSConfig loads TLS configuration from certificate files.
 Returns nil if no cert/key files are provided (non-TLS mode).
-Returns an error if cert/key files are specified but cannot be loaded.
-caFile is used to configure both RootCAs (for client cert verification) and ClientCAs (for server cert verification).
+<h4 id="LoadTLSConfigWithOptions">func LoadTLSConfigWithOptions</h4>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">LoadTLSConfigWithOptions</span><span class="p">(</span><span class="nx">opts</span><span class="w"> </span><a href="#TLSOptions"><span class="nx">TLSOptions</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="https://pkg.go.dev/crypto/tls"><span class="nx">tls</span></a><span class="p">.</span><a href="https://pkg.go.dev/crypto/tls#Config"><span class="nx">Config</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>LoadTLSConfigWithOptions loads TLS configuration from TLSOptions.
+Returns nil if no cert, key, or CA file is provided.
 <h3 id="pkg-types">Types</h3>
   
   <h4 id="Acceptor">type Acceptor</h4>
@@ -164,11 +172,13 @@ Data is buffered; call Flush or Send to ensure delivery.
 <h4 id="Initiator">type Initiator</h4>
     
     <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">Initiator</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
-</span><span class="w">	</span><span id="Initiator.Addr"><span class="nx">Addr</span></span><span class="w">      </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
-</span><span class="w">	</span><span id="Initiator.Timeout"><span class="nx">Timeout</span></span><span class="w">   </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="w">
-</span><span class="w">	</span><span id="Initiator.TLSConfig"><span class="nx">TLSConfig</span></span><span class="w"> </span><span class="o">*</span><a href="https://pkg.go.dev/crypto/tls"><span class="nx">tls</span></a><span class="p">.</span><a href="https://pkg.go.dev/crypto/tls#Config"><span class="nx">Config</span></a><span class="w">
+</span><span class="w">	</span><span id="Initiator.Addr"><span class="nx">Addr</span></span><span class="w">          </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="Initiator.FailoverAddrs"><span class="nx">FailoverAddrs</span></span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="Initiator.Timeout"><span class="nx">Timeout</span></span><span class="w">       </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Duration"><span class="nx">Duration</span></a><span class="w">
+</span><span class="w">	</span><span id="Initiator.TLSConfig"><span class="nx">TLSConfig</span></span><span class="w">     </span><span class="o">*</span><a href="https://pkg.go.dev/crypto/tls"><span class="nx">tls</span></a><span class="p">.</span><a href="https://pkg.go.dev/crypto/tls#Config"><span class="nx">Config</span></a><span class="w">
+</span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
 </span><span class="p">}</span></pre>
-    <p>Initiator dials a remote address and establishes a connection.
+    <p>Initiator dials a remote address (with optional failover hosts) and establishes a connection.
 <h5 id="NewInitiator">func NewInitiator</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewInitiator</span><span class="p">(</span><span class="nx">addr</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="#Initiator"><span class="nx">Initiator</span></a></pre>
@@ -178,10 +188,26 @@ Data is buffered; call Flush or Send to ensure delivery.
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">i</span><span class="w"> </span><span class="o">*</span><a href="#Initiator"><span class="nx">Initiator</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Connect</span><span class="p">()</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="#Conn"><span class="nx">Conn</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
   <p>Connect establishes a connection to the remote address.
 Returns a Conn wrapper with 8192-byte buffering.
+<h5 id="Initiator.WithFailoverAddrs">func (*Initiator) WithFailoverAddrs</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">i</span><span class="w"> </span><span class="o">*</span><a href="#Initiator"><span class="nx">Initiator</span></a><span class="p">)</span><span class="w"> </span><span class="nf">WithFailoverAddrs</span><span class="p">(</span><span class="nx">addrs</span><span class="w"> </span><span class="o">...</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="#Initiator"><span class="nx">Initiator</span></a></pre>
+  <p>WithFailoverAddrs configures backup host:port addresses tried round-robin on Connect.
 <h5 id="Initiator.WithTLS">func (*Initiator) WithTLS</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">i</span><span class="w"> </span><span class="o">*</span><a href="#Initiator"><span class="nx">Initiator</span></a><span class="p">)</span><span class="w"> </span><span class="nf">WithTLS</span><span class="p">(</span><span class="nx">cfg</span><span class="w"> </span><span class="o">*</span><a href="https://pkg.go.dev/crypto/tls"><span class="nx">tls</span></a><span class="p">.</span><a href="https://pkg.go.dev/crypto/tls#Config"><span class="nx">Config</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="#Initiator"><span class="nx">Initiator</span></a></pre>
   <p>WithTLS sets the TLS configuration for the connection.
+<h4 id="TLSOptions">type TLSOptions</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">TLSOptions</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span id="TLSOptions.CertFile"><span class="nx">CertFile</span></span><span class="w">           </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="TLSOptions.KeyFile"><span class="nx">KeyFile</span></span><span class="w">            </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="TLSOptions.CAFile"><span class="nx">CAFile</span></span><span class="w">             </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="TLSOptions.ServerName"><span class="nx">ServerName</span></span><span class="w">         </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="w">
+</span><span class="w">	</span><span id="TLSOptions.MinVersion"><span class="nx">MinVersion</span></span><span class="w">         </span><a href="https://pkg.go.dev/builtin#uint16"><span class="kt">uint16</span></a><span class="w">
+</span><span class="w">	</span><span id="TLSOptions.InsecureSkipVerify"><span class="nx">InsecureSkipVerify</span></span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="w">	</span><span id="TLSOptions.ReloadOnHandshake"><span class="nx">ReloadOnHandshake</span></span><span class="w">  </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="w">
+</span><span class="p">}</span></pre>
+    <p>TLSOptions configures TLS certificate loading and verification.
 </main>
     <hr>
     <footer>
