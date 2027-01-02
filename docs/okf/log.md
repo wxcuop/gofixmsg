@@ -4,7 +4,7 @@ title: GoFixMsg OKF Knowledge Bundle Log
 description: Newest-first changelog tracking how and when the GoFixMsg OKF knowledge bundle evolves. Capped at ~30 KB; older entries rotate to docs/okf-archive/.
 resource: okf/log
 tags: [gofixmsg, changelog, log, okf]
-timestamp: 2027-01-02T00:31:58Z
+timestamp: 2027-01-02T00:46:55Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -13,6 +13,9 @@ status: active
 # GoFixMsg OKF Bundle Log
 
 This file tracks sequential updates to the [GoFixMsg OKF Knowledge Graph](./index.md).
+
+## 2027-01-02 — Updated `build-and-verification.md`
+- Sprint 25: added native Go fuzz targets for fixmsg, codec, and session framing
 
 ## 2027-01-02 — Updated `session-and-engine.md`
 - Sprint 22: added split transport/app FixSpec (SetSpecs) and BusinessMessageReject (35=j)
