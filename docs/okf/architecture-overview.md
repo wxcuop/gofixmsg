@@ -4,7 +4,7 @@ title: Architecture Overview & Package Map
 description: Repository layout, Go module boundary, and package responsibilities in GoFixMsg.
 resource: architecture/overview
 tags: [architecture, packages, layout, gofixmsg]
-timestamp: 2027-01-02T00:47:40Z
+timestamp: 2027-01-02T00:55:28Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
