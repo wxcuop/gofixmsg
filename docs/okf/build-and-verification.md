@@ -4,7 +4,7 @@ title: Build, Test & Verification
 description: Go build, vet, race-test, formatting, and OKF knowledge graph validation commands for GoFixMsg.
 resource: workflow/build-verification
 tags: [build, test, vet, gofmt, okf, verification]
-timestamp: 2027-01-02T00:46:55Z
+timestamp: 2027-01-02T01:21:37Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
