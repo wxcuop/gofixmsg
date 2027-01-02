@@ -13,7 +13,9 @@ GoFixMsg is an implementation of the FIX session management library, providing s
 - **Async-first architecture** using goroutines for concurrent session handling
 - **State machine-based session management** (`Disconnected` → `Connecting` → `AwaitingLogon` → `Active` → `LogoutInProgress`)
 - **Flexible message handlers** for custom FIX message processing
-- **Persistent message stores** with SQLite support
+- **Persistent message stores** with SQLite (`SQLiteStore`) and append-only file (`FileStore` with `Rotate()`) support
+- **Observability & lifecycle** via zero-dependency `Metrics` / `AtomicMetrics` hooks and graceful `Logout(timeout)`
+- **FIXT.1.1 / FIX 5.0+ support** with split transport/application `FixSpec` validation (`SetSpecs`)
 - **TLS/SSL support** for secure connections
 - **Heartbeat and test request management**
 - **Multi-session support** with configurable scheduling
@@ -21,7 +23,7 @@ GoFixMsg is an implementation of the FIX session management library, providing s
 ## Installation
 
 ```bash
-go get github.com/wxcuop/gofixmsg@v0.1.0
+go get github.com/wxcuop/gofixmsg@v0.3.0
 ```
 
 Requires **Go 1.26+**.

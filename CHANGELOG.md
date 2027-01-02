@@ -2,6 +2,14 @@
 
 All notable changes to GoFixMsg are documented in this file.
 
+## [v0.3.0] - 2027-01-01
+
+- **Sprint 23**: Finalized `v0.3.0` changelog and README.
+- **Sprint 22**: Added split transport/application `FixSpec` support (`SetSpecs`), `BusinessMessageReject (35=j)` helper, `FixMessage.Reset()`, in-place `LoadFix`, and stack-allocated `Codec.Parse` tokenization.
+- **Sprint 21**: Added zero-dependency `Metrics` / `AtomicMetrics`, graceful `FixEngine.Logout(timeout)`, and `FileStore.Rotate()`.
+- **Sprint 20**: Added wire-level QuickFIX interop conformance suite (`integration/quickfix_interop_test.go`).
+- **Sprint 19**: Fixed `network.Conn` concurrent write race, upgraded `golangci-lint` config to v2, and fixed `Publish GoDoc` Go version.
+
 ## [v0.2.0] - 2026-12-31
 
 - **Sprint 18**: Added high-throughput append-only `store.FileStore` (passing `RunStoreContractTests`) with reopen persistence and benchmarks.
