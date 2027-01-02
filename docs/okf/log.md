@@ -4,7 +4,7 @@ title: GoFixMsg OKF Knowledge Bundle Log
 description: Newest-first changelog tracking how and when the GoFixMsg OKF knowledge bundle evolves. Capped at ~30 KB; older entries rotate to docs/okf-archive/.
 resource: okf/log
 tags: [gofixmsg, changelog, log, okf]
-timestamp: 2026-12-31T05:16:37Z
+timestamp: 2027-01-02T00:30:59Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active
@@ -13,6 +13,9 @@ status: active
 # GoFixMsg OKF Bundle Log
 
 This file tracks sequential updates to the [GoFixMsg OKF Knowledge Graph](./index.md).
+
+## 2027-01-02 — Updated `session-and-engine.md`
+- Sprint 21: added Metrics/AtomicMetrics, graceful Logout, and FileStore.Rotate
 
 ## 2026-12-31 — Updated `session-and-engine.md`
 - Sprint 18: documented store.FileStore alongside SQLiteStore

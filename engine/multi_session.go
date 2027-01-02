@@ -29,6 +29,7 @@ type MultiSessionEngine struct {
 	// Per-session factories (for creating state machines and stores)
 	StateMachineFactory func(string) *state.StateMachine
 	StoreFactory        func(string) store.Store
+	Metrics             Metrics
 }
 
 // NewMultiSessionEngine creates a new multi-session engine for the given address.
@@ -55,6 +56,11 @@ func (m *MultiSessionEngine) SetStateMachineFactory(factory func(string) *state.
 // SetStoreFactory sets the factory function for creating stores per session.
 func (m *MultiSessionEngine) SetStoreFactory(factory func(string) store.Store) {
 	m.StoreFactory = factory
+}
+
+// SetMetrics sets the Metrics implementation propagated to all accepted sessions.
+func (m *MultiSessionEngine) SetMetrics(metrics Metrics) {
+	m.Metrics = metrics
 }
 
 // Start begins accepting incoming connections.
@@ -85,6 +91,9 @@ func (m *MultiSessionEngine) handleNewConnection(conn *network.Conn) {
 	engine := NewFixEngine(nil)
 	engine.AcceptorMode = true
 	engine.SetApplication(m.App)
+	if m.Metrics != nil {
+		engine.SetMetrics(m.Metrics)
+	}
 	engine.SetSessionID(sessionID)
 	engine.OnLogonIdentify = func(beginStr, sender, target string) {
 		if sender != "" {

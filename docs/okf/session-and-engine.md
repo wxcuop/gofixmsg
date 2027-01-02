@@ -4,7 +4,7 @@ title: Session, Engine & Persistence
 description: FixEngine lifecycle, TCP session framing, admin message handlers, state machine, sequence management, and SQLite store.
 resource: engine/session
 tags: [engine, session, handler, statemachine, store, heartbeat]
-timestamp: 2026-12-31T05:16:37Z
+timestamp: 2027-01-02T00:30:59Z
 generated: antigravity-agent
 verified: engineering-lead
 status: active

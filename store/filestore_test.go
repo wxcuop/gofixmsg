@@ -98,3 +98,53 @@ func BenchmarkSQLiteStoreSaveMessage(b *testing.B) {
 		}
 	}
 }
+
+func TestFileStore_Rotate(t *testing.T) {
+	dir := t.TempDir()
+	fs := store.NewFileStore()
+	require.NoError(t, fs.Init(dir))
+
+	require.NoError(t, fs.SaveMessage(&store.Message{
+		BeginString:  "FIX.4.4",
+		SenderCompID: "CL",
+		TargetCompID: "SV",
+		MsgSeqNum:    1,
+		MsgType:      "D",
+		Body:         []byte("8=FIX.4.4\x0135=D\x0134=1\x01"),
+		Created:      time.Now().UTC(),
+	}))
+	require.NoError(t, fs.SaveSessionSeq("CL->SV", 1, 1))
+	require.NoError(t, fs.Rotate())
+
+	got, err := fs.GetMessage("FIX.4.4", "CL", "SV", 1)
+	require.NoError(t, err)
+	require.Nil(t, got)
+
+	outSeq, inSeq, err := fs.GetSessionSeq("CL->SV")
+	require.NoError(t, err)
+	require.Equal(t, 0, outSeq)
+	require.Equal(t, 0, inSeq)
+
+	require.NoError(t, fs.SaveMessage(&store.Message{
+		BeginString:  "FIX.4.4",
+		SenderCompID: "CL",
+		TargetCompID: "SV",
+		MsgSeqNum:    2,
+		MsgType:      "D",
+		Body:         []byte("8=FIX.4.4\x0135=D\x0134=2\x01"),
+		Created:      time.Now().UTC(),
+	}))
+	require.NoError(t, fs.Close())
+
+	fs2 := store.NewFileStore()
+	require.NoError(t, fs2.Init(dir))
+	defer fs2.Close()
+
+	got1, err := fs2.GetMessage("FIX.4.4", "CL", "SV", 1)
+	require.NoError(t, err)
+	require.Nil(t, got1)
+
+	got2, err := fs2.GetMessage("FIX.4.4", "CL", "SV", 2)
+	require.NoError(t, err)
+	require.NotNil(t, got2)
+}

@@ -54,6 +54,8 @@ type FixEngine struct {
 	sessionID string
 	// optional callback invoked on acceptor Logon with (beginStr, senderCompID, targetCompID)
 	OnLogonIdentify func(beginStr, sender, target string)
+	// observability metrics
+	Metrics Metrics
 	// logger for engine operations
 	Logger *slog.Logger
 	// injected config reader (optional)
@@ -123,7 +125,22 @@ func NewFixEngine(init *network.Initiator) *FixEngine {
 	fe.reconnectMax = 30 * time.Second
 	// default to NoOpApplication
 	fe.App = &NoOpApplication{}
+	fe.Metrics = NoOpMetrics{}
 	return fe
+}
+
+// SetMetrics configures the Metrics implementation on the engine.
+func (e *FixEngine) SetMetrics(m Metrics) {
+	if m != nil {
+		e.Metrics = m
+	}
+}
+
+func (e *FixEngine) metrics() Metrics {
+	if e.Metrics == nil {
+		return NoOpMetrics{}
+	}
+	return e.Metrics
 }
 
 // SetupComponents wires state machine and store into the engine and registers handlers.
@@ -296,6 +313,7 @@ func (e *FixEngine) CheckIncomingSeqNum(m *fixmsg.FixMessage) error {
 			target = "T"
 		}
 		rr := handler.NewResendRequestMessage(sender, target, expected, 0)
+		e.metrics().IncResendRequests(e.GetSessionID())
 		_ = e.SendMessage(rr)
 		return fmt.Errorf("sequence gap: expected %d, got %d", expected, seq)
 	}
@@ -314,6 +332,8 @@ func (e *FixEngine) HandleIncoming(m *fixmsg.FixMessage) error {
 	if e.Proc == nil {
 		return fmt.Errorf("processor not configured")
 	}
+	mt, _ := m.Get(fixmsg.TagMsgType)
+	e.metrics().IncMessagesReceived(e.GetSessionID(), mt)
 	if e.MaxSendingTimeDrift > 0 {
 		if err := e.CheckSendingTime(m); err != nil {
 			return err
@@ -419,13 +439,20 @@ func (e *FixEngine) SendMessage(m *fixmsg.FixMessage) error {
 	e.attachMu.Unlock()
 
 	if sess != nil {
-		return sess.Send(b)
+		if err := sess.Send(b); err != nil {
+			return err
+		}
+		e.metrics().IncMessagesSent(e.GetSessionID(), msgType)
+		return nil
 	}
 	if e.Conn == nil {
 		return fmt.Errorf("no connection")
 	}
-	_, err = e.Conn.Write(b)
-	return err
+	if _, err = e.Conn.Write(b); err != nil {
+		return err
+	}
+	e.metrics().IncMessagesSent(e.GetSessionID(), msgType)
+	return nil
 }
 
 // EngineI interface implementations

@@ -217,3 +217,45 @@ func (f *FileStore) Close() error {
 	}
 	return nil
 }
+
+// Rotate archives the active messages.jsonl to a timestamped file, opens a fresh
+// messages.jsonl, and resets in-memory messages and sequence numbers.
+func (f *FileStore) Rotate() error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	if !f.inited {
+		return errors.New("filestore: not initialized")
+	}
+	if f.msgFile != nil {
+		if err := f.msgFile.Close(); err != nil {
+			return err
+		}
+		f.msgFile = nil
+	}
+	msgPath := filepath.Join(f.dir, "messages.jsonl")
+	archivePath := filepath.Join(f.dir, "messages."+time.Now().UTC().Format("20060102-150405.000000")+".jsonl")
+	if _, err := os.Stat(msgPath); err == nil {
+		if err := os.Rename(msgPath, archivePath); err != nil {
+			return err
+		}
+	}
+	mf, err := os.OpenFile(msgPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
+	if err != nil {
+		return err
+	}
+	f.msgFile = mf
+	f.msgs = make(map[fileMsgKey]*Message)
+	f.seqs = make(map[string]fileSeqPair)
+
+	data, err := json.Marshal(f.seqs)
+	if err != nil {
+		return err
+	}
+	tmpPath := filepath.Join(f.dir, "seqnums.json.tmp")
+	seqPath := filepath.Join(f.dir, "seqnums.json")
+	if err := os.WriteFile(tmpPath, data, 0600); err != nil {
+		return err
+	}
+	return os.Rename(tmpPath, seqPath)
+}

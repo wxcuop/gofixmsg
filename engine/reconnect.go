@@ -58,6 +58,7 @@ func (e *FixEngine) startReconnectLoop() {
 				e.reconnectCtx = nil
 				e.reconnectCancel = nil
 				e.reconnectMu.Unlock()
+				e.metrics().IncReconnects(e.GetSessionID())
 				return
 			}
 			j := time.Duration(rand.Int63n(int64(backoff/2 + 1)))

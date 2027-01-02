@@ -82,6 +82,7 @@ func (e *FixEngine) sendSessionReject(m *fixmsg.FixMessage, rejectReason int, te
 		target = "T"
 	}
 	rej := handler.NewRejectMessage(sender, target, refSeq, 0, mt, rejectReason, text)
+	e.metrics().IncRejects(e.GetSessionID(), text)
 	_ = e.SendMessage(rej)
 }
 
