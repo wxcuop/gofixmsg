@@ -1,3 +1,4 @@
+// Package scheduler provides cron-like runtime actions and FIX session schedule windows.
 package scheduler
 
 import (

@@ -1,3 +1,4 @@
+// Package session manages TCP/TLS framing, read/write loops, and codec dispatch for a FIX connection.
 package session
 
 import (

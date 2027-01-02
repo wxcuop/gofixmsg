@@ -1,3 +1,4 @@
+// Package config loads INI and QuickFIX-style multi-session configuration files.
 package config
 
 import (

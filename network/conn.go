@@ -1,3 +1,4 @@
+// Package network provides buffered TCP and TLS/mTLS Initiator and Acceptor transports.
 package network
 
 import (

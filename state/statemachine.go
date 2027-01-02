@@ -1,3 +1,4 @@
+// Package state implements the FIX session lifecycle finite state machine.
 package state
 
 import (

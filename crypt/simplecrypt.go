@@ -1,3 +1,4 @@
+// Package crypt provides passphrase-based encryption helpers for config secrets.
 package crypt
 
 import (

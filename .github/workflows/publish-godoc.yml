@@ -33,7 +33,9 @@ jobs:
       - name: Generate docs with doc2go
         run: |
           mkdir -p out
-          doc2go -out ./out ./...
+          doc2go -home github.com/wxcuop/gofixmsg -out ./out ./...
+          mkdir -p out/godoc
+          printf '<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=../"><title>GoFixMsg Docs</title></head><body><p>Redirecting to <a href="../">GoFixMsg documentation</a>...</p></body></html>\n' > out/godoc/index.html
 
       - name: Upload docs artifact
         uses: actions/upload-artifact@v4
@@ -46,4 +48,3 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./out/
-          destination_dir: godoc

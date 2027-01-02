@@ -1,3 +1,4 @@
+// Package engine implements the FIX session engine, multi-session acceptor, and lifecycle management.
 package engine
 
 import (

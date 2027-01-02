@@ -2,7 +2,7 @@
 
 [![Go Tests](https://github.com/wxcuop/gofixmsg/actions/workflows/go-tests.yml/badge.svg)](https://github.com/wxcuop/gofixmsg/actions/workflows/go-tests.yml)
 [![Release](https://img.shields.io/github/v/release/wxcuop/gofixmsg)](https://github.com/wxcuop/gofixmsg/releases)
-[![GoDoc](https://img.shields.io/badge/godoc-reference-blue.svg)](https://wxcuop.github.io/gofixmsg/godoc/index.html)
+[![GoDoc](https://img.shields.io/badge/godoc-reference-blue.svg)](https://wxcuop.github.io/gofixmsg/)
 
 A FIX (Financial Information eXchange) protocol engine and wire-format library written in Go.
 

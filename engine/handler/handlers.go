@@ -1,3 +1,4 @@
+// Package handler provides FIX message routing and default admin message handlers.
 package handler
 
 import (

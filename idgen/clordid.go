@@ -1,3 +1,4 @@
+// Package idgen generates unique FIX ClOrdID values.
 package idgen
 
 import (

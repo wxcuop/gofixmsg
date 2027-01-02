@@ -1,3 +1,4 @@
+// Package heartbeat provides periodic FIX heartbeat scheduling.
 package heartbeat
 
 import (

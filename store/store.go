@@ -1,3 +1,4 @@
+// Package store defines persistent FIX message and sequence number stores (SQLite and append-only file).
 package store
 
 import "time"
