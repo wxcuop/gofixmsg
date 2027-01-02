@@ -6,7 +6,9 @@ Claims are per-sprint files in [`in-flight/`](in-flight/README.md); this index i
 
 ## Active claims
 
-_None._
+| Sprint | Title | Owner | Status | Base | Expires | Order |
+| ---: | :--- | :--- | :--- | :--- | :--- | :--- |
+| 36 | [Flush mmap writes to disk on non-Unix fallback so reopen persists](in-flight/36.md) | Develop | claimed | `1688169c1c68c78ff59b3192414a46b6b77434c5` | 2027-01-09T05:07:56Z |  |
 
 ## Parked claims
 
