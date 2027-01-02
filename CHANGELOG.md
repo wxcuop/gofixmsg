@@ -2,6 +2,15 @@
 
 All notable changes to GoFixMsg are documented in this file.
 
+## [v0.4.0] - 2027-01-01
+
+- **Sprint 26**: Added QuickFIX-style `[DEFAULT]` + `[SESSION]` INI loader (`config.LoadSessions`), `engine.NewFixEngineFromSettings`, `MultiSessionEngine.RegisterSessionSettings`, and end-to-end config bootstrap test.
+- **Sprint 25**: Added native Go fuzz targets (`FuzzFixMessageLoadFix`, `FuzzCodecParse`, `FuzzSessionFraming`).
+
+## [v0.3.1] - 2027-01-01
+
+- **Sprint 24**: Fixed `golangci-lint` (`revive`) doc comments on `Metrics` implementations and registered `MultiSessionEngine` sessions before `AttachSession` to eliminate the Logon-rekey race.
+
 ## [v0.3.0] - 2027-01-01
 
 - **Sprint 23**: Finalized `v0.3.0` changelog and README.

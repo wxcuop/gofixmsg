@@ -30,6 +30,8 @@ type MultiSessionEngine struct {
 	StateMachineFactory func(string) *state.StateMachine
 	StoreFactory        func(string) store.Store
 	Metrics             Metrics
+	defaultSettings     *SessionSettings
+	sessionSettings     map[string]SessionSettings
 }
 
 // NewMultiSessionEngine creates a new multi-session engine for the given address.
@@ -103,8 +105,10 @@ func (m *MultiSessionEngine) handleNewConnection(conn *network.Conn) {
 			engine.TargetCompID = target
 		}
 		newID := generateSessionID(beginStr, sender, target)
+		m.applySettingsToEngine(engine, newID)
 		m.rekeySession(engine.GetSessionID(), newID, engine)
 	}
+	m.applySettingsToEngine(engine, sessionID)
 	engine.SetupComponents(sm, st)
 
 	// Attach connection and session (conn is already a wrapped network.Conn)
