@@ -62,6 +62,12 @@ func (r *mmapRegion) writeAt(off int, p []byte) error {
 	return err
 }
 
+// flush persists data[off:off+n] to the backing file (mmap-less fallback).
+func (r *mmapRegion) flush(off, n int) error {
+	_, err := r.f.WriteAt(r.data[off:off+n], int64(off))
+	return err
+}
+
 func (r *mmapRegion) bytes() []byte {
 	return r.data
 }

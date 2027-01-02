@@ -74,6 +74,11 @@ func (r *mmapRegion) writeAt(off int, p []byte) error {
 	return nil
 }
 
+// flush is a no-op on Unix: MAP_SHARED writes reach the page cache directly.
+func (r *mmapRegion) flush(off, n int) error {
+	return nil
+}
+
 func (r *mmapRegion) bytes() []byte {
 	return r.data
 }

@@ -176,6 +176,9 @@ func (m *MmapStore) SaveMessage(msg *Message) error {
 	binary.LittleEndian.PutUint32(buf[off+28:off+32], 0)
 	// Write magic last so incomplete writes are ignored on recovery.
 	binary.LittleEndian.PutUint32(buf[off:off+4], mmapMagic)
+	if err := m.msgRegion.flush(off, total); err != nil {
+		return err
+	}
 
 	key := fileMsgKey{
 		BeginString:  msg.BeginString,
