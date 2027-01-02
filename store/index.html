@@ -62,7 +62,7 @@
 </span><span class="p">}</span></pre>
     <p>FileStore is a high-throughput append-only file-backed Store implementation.
 Messages are appended to messages.jsonl and indexed in memory for O(1) lookup;
-sequence numbers are persisted atomically to seqnums.json.
+sequence numbers are persisted via fixed-width 256-byte WriteAt records in seqnums.dat.
 <h5 id="NewFileStore">func NewFileStore</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewFileStore</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a></pre>
@@ -70,7 +70,7 @@ sequence numbers are persisted atomically to seqnums.json.
 <h5 id="FileStore.Close">func (*FileStore) Close</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Close</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
-  <p>Close closes the underlying message file handle.
+  <p>Close closes the underlying message and sequence file handles.
 <h5 id="FileStore.GetMessage">func (*FileStore) GetMessage</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">GetMessage</span><span class="p">(</span><span class="nx">begin</span><span class="p">,</span><span class="w"> </span><span class="nx">sender</span><span class="p">,</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">seq</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="#Message"><span class="nx">Message</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
@@ -82,7 +82,7 @@ sequence numbers are persisted atomically to seqnums.json.
 <h5 id="FileStore.Init">func (*FileStore) Init</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Init</span><span class="p">(</span><span class="nx">dir</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
-  <p>Init opens or creates the store directory, replays messages.jsonl, and loads seqnums.json.
+  <p>Init opens or creates the store directory, replays messages.jsonl, and loads seqnums.dat.
 <h5 id="FileStore.Rotate">func (*FileStore) Rotate</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Rotate</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
@@ -95,7 +95,7 @@ messages.jsonl, and resets in-memory messages and sequence numbers.
 <h5 id="FileStore.SaveSessionSeq">func (*FileStore) SaveSessionSeq</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><a href="#FileStore"><span class="nx">FileStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SaveSessionSeq</span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">outSeq</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><span class="nx">inSeq</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
-  <p>SaveSessionSeq atomically persists the sequence numbers for sessionID.
+  <p>SaveSessionSeq persists the sequence numbers for sessionID via a single WriteAt syscall.
 <h4 id="Message">type Message</h4>
     
     <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">Message</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
