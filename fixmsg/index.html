@@ -62,6 +62,18 @@ sub-package; QuickFIX XML specification loading by <a href="https://pkg.go.dev/f
           </ul>
       </li>
   <li>
+      <a href="#MessageView">type MessageView</a>
+      <ul>
+          <li><a href="#ParseView">func ParseView(raw []byte) MessageView</a></li>
+          <li><a href="#MessageView.ForEach">func (v MessageView) ForEach(fn func(tag int, val []byte) bool) error</a></li>
+          <li><a href="#MessageView.Get">func (v MessageView) Get(tag int) ([]byte, bool)</a></li>
+          <li><a href="#MessageView.MsgType">func (v MessageView) MsgType() []byte</a></li>
+          <li><a href="#MessageView.Raw">func (v MessageView) Raw() []byte</a></li>
+          <li><a href="#MessageView.SeqNum">func (v MessageView) SeqNum() (int, bool)</a></li>
+          <li><a href="#MessageView.VerifyChecksum">func (v MessageView) VerifyChecksum() bool</a></li>
+          </ul>
+      </li>
+  <li>
       <a href="#RepeatingGroup">type RepeatingGroup</a>
       <ul>
           <li><a href="#NewRepeatingGroup">func NewRepeatingGroup(numberTag int) *RepeatingGroup</a></li>
@@ -69,6 +81,18 @@ sub-package; QuickFIX XML specification loading by <a href="https://pkg.go.dev/f
           <li><a href="#RepeatingGroup.At">func (g *RepeatingGroup) At(i int) FixFragment</a></li>
           <li><a href="#RepeatingGroup.FindAll">func (g *RepeatingGroup) FindAll(tag int) [][]any</a></li>
           <li><a href="#RepeatingGroup.Len">func (g *RepeatingGroup) Len() int</a></li>
+          </ul>
+      </li>
+  <li>
+      <a href="#WireEncoder">type WireEncoder</a>
+      <ul>
+          <li><a href="#NewWireEncoder">func NewWireEncoder(initialCap int) *WireEncoder</a></li>
+          <li><a href="#WireEncoder.AddBytes">func (e *WireEncoder) AddBytes(tag int, val []byte)</a></li>
+          <li><a href="#WireEncoder.AddInt">func (e *WireEncoder) AddInt(tag int, val int64)</a></li>
+          <li><a href="#WireEncoder.AddRawData">func (e *WireEncoder) AddRawData(lenTag, dataTag int, data []byte)</a></li>
+          <li><a href="#WireEncoder.AddString">func (e *WireEncoder) AddString(tag int, val string)</a></li>
+          <li><a href="#WireEncoder.Finish">func (e *WireEncoder) Finish() []byte</a></li>
+          <li><a href="#WireEncoder.Reset">func (e *WireEncoder) Reset(beginString, msgType string)</a></li>
           </ul>
       </li>
   </ul><h3 id="pkg-constants">Constants</h3>
@@ -288,6 +312,43 @@ stores them in the message. It must be called before ToWire.
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#FixMessage"><span class="nx">FixMessage</span></a><span class="p">)</span><span class="w"> </span><span class="nf">ToWire</span><span class="p">()</span><span class="w"> </span><span class="p">([]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
   <p>ToWire serialises the message to FIX wire-format bytes.
 SetLenAndChecksum is called internally before serialisation.
+<h4 id="MessageView">type MessageView</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">MessageView</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
+</span><span class="p">}</span></pre>
+    <p>MessageView is a zero-allocation flyweight view over raw FIX wire bytes.
+All returned []byte slices alias the underlying buffer.
+<h5 id="ParseView">func ParseView</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">ParseView</span><span class="p">(</span><span class="nx">raw</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">)</span><span class="w"> </span><a href="#MessageView"><span class="nx">MessageView</span></a></pre>
+  <p>ParseView wraps raw FIX wire bytes in a zero-allocation MessageView.
+<h5 id="MessageView.ForEach">func (MessageView) ForEach</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">v</span><span class="w"> </span><a href="#MessageView"><span class="nx">MessageView</span></a><span class="p">)</span><span class="w"> </span><span class="nf">ForEach</span><span class="p">(</span><span class="nx">fn</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">tag</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><span class="nx">val</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>ForEach iterates over every tag/value pair in v without heap allocations.
+Supports binary DATA/LENGTH fields containing embedded SOH (0x01) bytes.
+Iteration stops early if fn returns false.
+<h5 id="MessageView.Get">func (MessageView) Get</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">v</span><span class="w"> </span><a href="#MessageView"><span class="nx">MessageView</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Get</span><span class="p">(</span><span class="nx">tag</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">)</span><span class="w"> </span><span class="p">([]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="p">)</span></pre>
+  <p>Get returns the zero-copy []byte value for tag, or (nil, false) if absent.
+<h5 id="MessageView.MsgType">func (MessageView) MsgType</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">v</span><span class="w"> </span><a href="#MessageView"><span class="nx">MessageView</span></a><span class="p">)</span><span class="w"> </span><span class="nf">MsgType</span><span class="p">()</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a></pre>
+  <p>MsgType returns the MsgType (tag 35) bytes, or nil if absent.
+<h5 id="MessageView.Raw">func (MessageView) Raw</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">v</span><span class="w"> </span><a href="#MessageView"><span class="nx">MessageView</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Raw</span><span class="p">()</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a></pre>
+  <p>Raw returns the underlying wire-format byte slice.
+<h5 id="MessageView.SeqNum">func (MessageView) SeqNum</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">v</span><span class="w"> </span><a href="#MessageView"><span class="nx">MessageView</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SeqNum</span><span class="p">()</span><span class="w"> </span><span class="p">(</span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a><span class="p">)</span></pre>
+  <p>SeqNum returns the parsed MsgSeqNum (tag 34), or (0, false) if absent/invalid.
+<h5 id="MessageView.VerifyChecksum">func (MessageView) VerifyChecksum</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">v</span><span class="w"> </span><a href="#MessageView"><span class="nx">MessageView</span></a><span class="p">)</span><span class="w"> </span><span class="nf">VerifyChecksum</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#bool"><span class="kt">bool</span></a></pre>
+  <p>VerifyChecksum validates the FIX CheckSum (tag 10) without heap allocations.
 <h4 id="RepeatingGroup">type RepeatingGroup</h4>
     
     <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">RepeatingGroup</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
@@ -328,6 +389,42 @@ See <a href="#FixFragment.FindAll">FixFragment.FindAll</a> for path format.
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">g</span><span class="w"> </span><span class="o">*</span><a href="#RepeatingGroup"><span class="nx">RepeatingGroup</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Len</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a></pre>
   <p>Len returns the number of group members.
+<h4 id="WireEncoder">type WireEncoder</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">WireEncoder</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
+</span><span class="p">}</span></pre>
+    <p>WireEncoder is a reusable zero-allocation FIX wire-format encoder.
+Call Reset, Add* methods, and Finish to obtain the framed wire slice.
+<h5 id="NewWireEncoder">func NewWireEncoder</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewWireEncoder</span><span class="p">(</span><span class="nx">initialCap</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">)</span><span class="w"> </span><span class="o">*</span><a href="#WireEncoder"><span class="nx">WireEncoder</span></a></pre>
+  <p>NewWireEncoder returns a WireEncoder pre-allocated to initialCap bytes.
+<h5 id="WireEncoder.AddBytes">func (*WireEncoder) AddBytes</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#WireEncoder"><span class="nx">WireEncoder</span></a><span class="p">)</span><span class="w"> </span><span class="nf">AddBytes</span><span class="p">(</span><span class="nx">tag</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><span class="nx">val</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">)</span></pre>
+  <p>AddBytes appends &quot;&lt;tag&gt;=&lt;val&gt;\x01&quot; to the message body.
+<h5 id="WireEncoder.AddInt">func (*WireEncoder) AddInt</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#WireEncoder"><span class="nx">WireEncoder</span></a><span class="p">)</span><span class="w"> </span><span class="nf">AddInt</span><span class="p">(</span><span class="nx">tag</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><span class="nx">val</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int64"><span class="kt">int64</span></a><span class="p">)</span></pre>
+  <p>AddInt appends &quot;&lt;tag&gt;=&lt;val&gt;\x01&quot; to the message body.
+<h5 id="WireEncoder.AddRawData">func (*WireEncoder) AddRawData</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#WireEncoder"><span class="nx">WireEncoder</span></a><span class="p">)</span><span class="w"> </span><span class="nf">AddRawData</span><span class="p">(</span><span class="nx">lenTag</span><span class="p">,</span><span class="w"> </span><span class="nx">dataTag</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a><span class="p">)</span></pre>
+  <p>AddRawData appends &quot;&lt;lenTag&gt;=&lt;len(data)&gt;\x01&lt;dataTag&gt;=&lt;data&gt;\x01&quot; to the body.
+<h5 id="WireEncoder.AddString">func (*WireEncoder) AddString</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#WireEncoder"><span class="nx">WireEncoder</span></a><span class="p">)</span><span class="w"> </span><span class="nf">AddString</span><span class="p">(</span><span class="nx">tag</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><span class="nx">val</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <p>AddString appends &quot;&lt;tag&gt;=&lt;val&gt;\x01&quot; to the message body.
+<h5 id="WireEncoder.Finish">func (*WireEncoder) Finish</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#WireEncoder"><span class="nx">WireEncoder</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Finish</span><span class="p">()</span><span class="w"> </span><span class="p">[]</span><a href="https://pkg.go.dev/builtin#byte"><span class="kt">byte</span></a></pre>
+  <p>Finish prepends &quot;8=&lt;BeginString&gt;\x019=&lt;BodyLength&gt;\x01&quot;, appends &quot;10=&lt;CheckSum&gt;\x01&quot;,
+and returns the complete framed FIX wire slice aliasing the encoder&apos;s buffer.
+<h5 id="WireEncoder.Reset">func (*WireEncoder) Reset</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><a href="#WireEncoder"><span class="nx">WireEncoder</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Reset</span><span class="p">(</span><span class="nx">beginString</span><span class="p">,</span><span class="w"> </span><span class="nx">msgType</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
+  <p>Reset prepares the encoder for a new message with BeginString (8) and MsgType (35).
 <h3 id="pkg-directories">Directories</h3>
 
 <table>
