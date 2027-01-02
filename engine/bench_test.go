@@ -158,3 +158,35 @@ func BenchmarkEngine_HandleIncoming_WithSpec(b *testing.B) {
 		}
 	}
 }
+
+func BenchmarkEngine_SendMessage_MmapStore(b *testing.B) {
+	c1, cleanup := newDiscardPipe(b)
+	defer cleanup()
+
+	ms := store.NewMmapStore()
+	if err := ms.Init(b.TempDir()); err != nil {
+		b.Fatal(err)
+	}
+	defer ms.Close()
+
+	eng := engine.NewFixEngine(nil)
+	eng.SenderCompID = "CL"
+	eng.TargetCompID = "SV"
+	eng.SetupComponents(state.NewStateMachine(), ms)
+	eng.Conn = c1
+
+	msg := fixmsg.NewFixMessageFromMap(map[int]string{
+		fixmsg.TagMsgType: "D",
+		fixmsg.TagClOrdID: "ORD-1",
+		fixmsg.TagSymbol:  "AAPL",
+	})
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		delete(msg.FixFragment, fixmsg.TagMsgSeqNum)
+		if err := eng.SendMessage(msg); err != nil {
+			b.Fatal(err)
+		}
+	}
+	b.StopTimer()
+}
