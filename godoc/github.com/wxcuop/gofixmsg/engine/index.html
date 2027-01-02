@@ -187,19 +187,24 @@ to engine/handler so both packages share one canonical interface definition.
 <h5 id="AtomicMetrics.IncMessagesReceived">func (*AtomicMetrics) IncMessagesReceived</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="w"> </span><span class="o">*</span><a href="#AtomicMetrics"><span class="nx">AtomicMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncMessagesReceived</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
-  <h5 id="AtomicMetrics.IncMessagesSent">func (*AtomicMetrics) IncMessagesSent</h5>
+  <p>IncMessagesReceived increments the received-message counter.
+<h5 id="AtomicMetrics.IncMessagesSent">func (*AtomicMetrics) IncMessagesSent</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="w"> </span><span class="o">*</span><a href="#AtomicMetrics"><span class="nx">AtomicMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncMessagesSent</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
-  <h5 id="AtomicMetrics.IncReconnects">func (*AtomicMetrics) IncReconnects</h5>
+  <p>IncMessagesSent increments the sent-message counter.
+<h5 id="AtomicMetrics.IncReconnects">func (*AtomicMetrics) IncReconnects</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="w"> </span><span class="o">*</span><a href="#AtomicMetrics"><span class="nx">AtomicMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncReconnects</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
-  <h5 id="AtomicMetrics.IncRejects">func (*AtomicMetrics) IncRejects</h5>
+  <p>IncReconnects increments the reconnect counter.
+<h5 id="AtomicMetrics.IncRejects">func (*AtomicMetrics) IncRejects</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="w"> </span><span class="o">*</span><a href="#AtomicMetrics"><span class="nx">AtomicMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncRejects</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
-  <h5 id="AtomicMetrics.IncResendRequests">func (*AtomicMetrics) IncResendRequests</h5>
+  <p>IncRejects increments the reject counter.
+<h5 id="AtomicMetrics.IncResendRequests">func (*AtomicMetrics) IncResendRequests</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="w"> </span><span class="o">*</span><a href="#AtomicMetrics"><span class="nx">AtomicMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncResendRequests</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
-  <h5 id="AtomicMetrics.Snapshot">func (*AtomicMetrics) Snapshot</h5>
+  <p>IncResendRequests increments the resend-request counter.
+<h5 id="AtomicMetrics.Snapshot">func (*AtomicMetrics) Snapshot</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="w"> </span><span class="o">*</span><a href="#AtomicMetrics"><span class="nx">AtomicMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Snapshot</span><span class="p">()</span><span class="w"> </span><a href="#MetricsSnapshot"><span class="nx">MetricsSnapshot</span></a></pre>
   <p>Snapshot returns a point-in-time copy of all counters.
@@ -513,19 +518,24 @@ Use this when you don&apos;t need application callbacks.
 <h5 id="NoOpMetrics.IncMessagesReceived">func (NoOpMetrics) IncMessagesReceived</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><a href="#NoOpMetrics"><span class="nx">NoOpMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncMessagesReceived</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
-  <h5 id="NoOpMetrics.IncMessagesSent">func (NoOpMetrics) IncMessagesSent</h5>
+  <p>IncMessagesReceived is a no-op.
+<h5 id="NoOpMetrics.IncMessagesSent">func (NoOpMetrics) IncMessagesSent</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><a href="#NoOpMetrics"><span class="nx">NoOpMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncMessagesSent</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
-  <h5 id="NoOpMetrics.IncReconnects">func (NoOpMetrics) IncReconnects</h5>
+  <p>IncMessagesSent is a no-op.
+<h5 id="NoOpMetrics.IncReconnects">func (NoOpMetrics) IncReconnects</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><a href="#NoOpMetrics"><span class="nx">NoOpMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncReconnects</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
-  <h5 id="NoOpMetrics.IncRejects">func (NoOpMetrics) IncRejects</h5>
+  <p>IncReconnects is a no-op.
+<h5 id="NoOpMetrics.IncRejects">func (NoOpMetrics) IncRejects</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><a href="#NoOpMetrics"><span class="nx">NoOpMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncRejects</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
-  <h5 id="NoOpMetrics.IncResendRequests">func (NoOpMetrics) IncResendRequests</h5>
+  <p>IncRejects is a no-op.
+<h5 id="NoOpMetrics.IncResendRequests">func (NoOpMetrics) IncResendRequests</h5>
   
   <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><a href="#NoOpMetrics"><span class="nx">NoOpMetrics</span></a><span class="p">)</span><span class="w"> </span><span class="nf">IncResendRequests</span><span class="p">(</span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span></pre>
-  <h4 id="SeqManager">type SeqManager</h4>
+  <p>IncResendRequests is a no-op.
+<h4 id="SeqManager">type SeqManager</h4>
     
     <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">SeqManager</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
 </span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
