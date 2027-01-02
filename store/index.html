@@ -39,6 +39,18 @@
       <a href="#Message">type Message</a>
       </li>
   <li>
+      <a href="#MmapStore">type MmapStore</a>
+      <ul>
+          <li><a href="#NewMmapStore">func NewMmapStore() *MmapStore</a></li>
+          <li><a href="#MmapStore.Close">func (m *MmapStore) Close() error</a></li>
+          <li><a href="#MmapStore.GetMessage">func (m *MmapStore) GetMessage(begin, sender, target string, seq int) (*Message, error)</a></li>
+          <li><a href="#MmapStore.GetSessionSeq">func (m *MmapStore) GetSessionSeq(sessionID string) (int, int, error)</a></li>
+          <li><a href="#MmapStore.Init">func (m *MmapStore) Init(dir string) error</a></li>
+          <li><a href="#MmapStore.SaveMessage">func (m *MmapStore) SaveMessage(msg *Message) error</a></li>
+          <li><a href="#MmapStore.SaveSessionSeq">func (m *MmapStore) SaveSessionSeq(sessionID string, outSeq int, inSeq int) error</a></li>
+          </ul>
+      </li>
+  <li>
       <a href="#SQLiteStore">type SQLiteStore</a>
       <ul>
           <li><a href="#NewSQLiteStore">func NewSQLiteStore() *SQLiteStore</a></li>
@@ -108,6 +120,42 @@ messages.jsonl, and resets in-memory messages and sequence numbers.
 </span><span class="w">	</span><span id="Message.Created"><span class="nx">Created</span></span><span class="w">      </span><a href="https://pkg.go.dev/time"><span class="nx">time</span></a><span class="p">.</span><a href="https://pkg.go.dev/time#Time"><span class="nx">Time</span></a><span class="w">
 </span><span class="p">}</span></pre>
     <p>Message represents a persisted FIX message.
+<h4 id="MmapStore">type MmapStore</h4>
+    
+    <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">MmapStore</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span><span class="w">	</span><span class="c1">// contains filtered or unexported fields</span><span class="w">
+</span><span class="p">}</span></pre>
+    <p>MmapStore is a high-throughput binary memory-mapped Store implementation.
+Messages are stored in messages.bin with a 32-byte binary header and indexed
+by offset; sequence numbers are stored in fixed 256-byte slots in seqnums.bin.
+<h5 id="NewMmapStore">func NewMmapStore</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="nf">NewMmapStore</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><a href="#MmapStore"><span class="nx">MmapStore</span></a></pre>
+  <p>NewMmapStore returns an uninitialized MmapStore. Call Init(dir) before use.
+<h5 id="MmapStore.Close">func (*MmapStore) Close</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MmapStore"><span class="nx">MmapStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Close</span><span class="p">()</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>Close unmaps and closes both memory-mapped files.
+<h5 id="MmapStore.GetMessage">func (*MmapStore) GetMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MmapStore"><span class="nx">MmapStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">GetMessage</span><span class="p">(</span><span class="nx">begin</span><span class="p">,</span><span class="w"> </span><span class="nx">sender</span><span class="p">,</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">seq</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><a href="#Message"><span class="nx">Message</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>GetMessage retrieves a previously saved message by (begin, sender, target, seq).
+<h5 id="MmapStore.GetSessionSeq">func (*MmapStore) GetSessionSeq</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MmapStore"><span class="nx">MmapStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">GetSessionSeq</span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><span class="p">(</span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a><span class="p">)</span></pre>
+  <p>GetSessionSeq returns the last stored sequence numbers for sessionID (0, 0, nil if absent).
+<h5 id="MmapStore.Init">func (*MmapStore) Init</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MmapStore"><span class="nx">MmapStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">Init</span><span class="p">(</span><span class="nx">dir</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>Init opens or creates messages.bin and seqnums.bin in dir and rebuilds in-memory indexes.
+<h5 id="MmapStore.SaveMessage">func (*MmapStore) SaveMessage</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MmapStore"><span class="nx">MmapStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SaveMessage</span><span class="p">(</span><span class="nx">msg</span><span class="w"> </span><span class="o">*</span><a href="#Message"><span class="nx">Message</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>SaveMessage writes msg into the memory-mapped messages.bin region.
+<h5 id="MmapStore.SaveSessionSeq">func (*MmapStore) SaveSessionSeq</h5>
+  
+  <pre class="chroma"><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="w"> </span><span class="o">*</span><a href="#MmapStore"><span class="nx">MmapStore</span></a><span class="p">)</span><span class="w"> </span><span class="nf">SaveSessionSeq</span><span class="p">(</span><span class="nx">sessionID</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#string"><span class="kt">string</span></a><span class="p">,</span><span class="w"> </span><span class="nx">outSeq</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">,</span><span class="w"> </span><span class="nx">inSeq</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#int"><span class="kt">int</span></a><span class="p">)</span><span class="w"> </span><a href="https://pkg.go.dev/builtin#error"><span class="kt">error</span></a></pre>
+  <p>SaveSessionSeq persists sequence numbers into seqnums.bin with zero syscalls on Unix.
 <h4 id="SQLiteStore">type SQLiteStore</h4>
     
     <pre class="chroma"><span class="kd">type</span><span class="w"> </span><span class="nx">SQLiteStore</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w">
